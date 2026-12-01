@@ -619,6 +619,7 @@ h4.sub{margin:12px 0 6px;font-size:13.5px;font-weight:700;color:var(--fg-2)}
   body.simple .tabs .tab{font-size:10px;padding:6px 0}
   .list li,.notes li{font-size:13px}
 }
+.dcard.click{cursor:pointer}.dcard.click:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}
 .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 16px}.six .pbox b{font-size:24px}.six .pbox em{font-size:12px}.swot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.swot .pbox>span{font-size:13px}.swot .pbox ul{margin:8px 0 0;padding-inline-start:16px;font-size:13px;line-height:1.7;color:rgba(16,15,13,.8)}.swot .pbox li{margin-bottom:4px}.swot .pbox .pill{vertical-align:middle}.hero.cock{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center}.conds li .r{margin-inline-start:auto}.conds li .tick{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);margin-top:6px}
 @media (max-width:900px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}.swot{grid-template-columns:repeat(2,minmax(0,1fr))}.hero.cock{grid-template-columns:1fr}}@media (max-width:620px){.six{grid-template-columns:repeat(2,minmax(0,1fr))}.swot{grid-template-columns:1fr}}
 .conds{list-style:none;margin:0;padding:0;display:grid;gap:10px}.conds li{display:flex;gap:10px;align-items:flex-start}.conds li small{display:block;color:var(--fg-3)}.conds li.ok .tick{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -1565,14 +1566,15 @@ function openFile(col,id){
   const facts=arr=>`<div class="kv">${arr.filter(x=>x[1]).map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
   const rev=(t,v)=>v?`<div class="pbox"><span>${t}</span><em>${esc(v)}</em></div>`:'';
   if(col==='pipeline'){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const sc=scoreLead(p);
-    h=head('ملف الفرصة',p.title,esc(p.agency||''))+`<div class="sheet-b">${gauge(sc)}${facts([['نوع العقد',esc(p.ctype||'')],['القيمة',p.value?M(p.value):''],['الربع',p.quarter?qLabel(p.quarter):''],['المصدر',esc(p.src||'')],['الحالة',(PSTAT2[p.status]||[''])[0]],['المسؤول',esc(pName(p.owner)||'')]])}
-      <div class="three" style="margin-top:12px">${rev('المراجعة المالية',p.fin)}${rev('مراجعة العلاقات',p.rel)}${rev('قرار المجلس',p.board)}</div>${p.notes?`<p class="fnote">${esc(p.notes)}</p>`:''}${p.approval?`<p class="muted sm">${esc(p.approval)}</p>`:''}</div>
+    const nt=String(p.notes||''),tok=k=>((nt.match(new RegExp(k+':\\s*([^·]+)'))||[])[1]||'').trim(),isTok=/^الموعد:/.test(nt);
+    h=head('ملف الفرصة',p.title,esc(p.agency||''))+`<div class="sheet-b">${gauge(sc)}${facts([['نوع العقد',esc(p.ctype||'')],['القيمة',p.value?M(p.value):''],['الربع',p.quarter?qLabel(p.quarter):''],['الموعد',esc(tok('الموعد'))],['ما نبيعه',esc(tok('نبيع'))],['القناة',esc(tok('القناة'))],['المصدر',esc(p.src||'')],['الحالة',(PSTAT2[p.status]||[''])[0]],['المسؤول',esc(pName(p.owner)||'')]])}
+      <div class="three" style="margin-top:12px">${rev('المراجعة المالية',p.fin)}${rev('مراجعة العلاقات',p.rel)}${rev('قرار المجلس',p.board)}</div>${p.notes&&!isTok?`<p class="fnote">${esc(p.notes)}</p>`:''}${p.approval?`<p class="muted sm">${esc(p.approval)}</p>`:''}</div>
       <div class="sheet-f"><div class="r">${p.status==='lead'?`<button class="btn primary" data-act="pl-status" data-v="مسودة" data-id="${esc(p.id)}">نتقدم</button><button class="btn ghost" data-act="pl-status" data-v="مستبعد" data-id="${esc(p.id)}">مستبعد</button>`:''}${API?`<button class="btn ghost" data-act="pl-edit" data-id="${esc(p.id)}">تعديل</button>`:''}</div></div>`}
   else if(col==='radar'){const r=S.radar.find(x=>x.ref===id||x.id===id);if(!r)return;const sc=scoreRadar(r);
     h=head('ملف المنافسة',r.title,esc(r.agency||''))+`<div class="sheet-b">${gauge(sc)}${facts([['النوع',esc(r.type||'')],['القطاع',esc(r.sector||'')],['التصنيف',(RCLS[r.cls]||[''])[0]],['آخر موعد',esc(dueTxt(r))],['مدة العقد',esc(r.dur||'')],['الكراسة',r.fee!=null?NF.format(r.fee)+' ر.س':''],['الضمان الابتدائي',esc(r.guar||'')],['طريقة التقديم',esc(r.method||'')],['الرقم المرجعي',esc(r.ref||'')],['المصدر',esc(r.src||'')]])}${r.read?`<p class="fnote">${esc(r.read)}</p>`:''}${r.decision?`<p class="muted sm">${esc(r.decision)}</p>`:''}</div>
       <div class="sheet-f"><div class="r">${bdOpen(r)?`<button class="btn primary" data-act="rd-status" data-v="نتقدم" data-ref="${esc(r.ref)}">نتقدم</button><button class="btn ghost" data-act="rd-status" data-v="قيد الدراسة" data-ref="${esc(r.ref)}">قيد الدراسة</button><button class="btn ghost" data-act="rd-status" data-v="مستبعد" data-ref="${esc(r.ref)}">مستبعد</button>`:''}${safeUrl(r.link)?`<a class="btn ghost" href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener noreferrer">${ic('link')}اعتماد</a>`:''}</div></div>`}
-  else if(col==='opps'){const o=S.opps.find(x=>x.id===id);if(!o)return;const sc=scoreOpp(o);
-    h=head('ملف المقترح',o.title,esc(o.category||''))+`<div class="sheet-b">${gauge(sc)}${o.desc?`<p class="fnote">${esc(o.desc)}</p>`:''}${facts([['الحالة',(OSTAT[o.status]||[''])[0]],['المتبنّي',esc(pName(o.owner)||'')]])}</div>
+  else if(col==='opps'){const o=S.opps.find(x=>x.id===id);if(!o)return;const sc=scoreOpp(o),pr=isProd(o)?prodOf(o):null;
+    h=head(pr?'ملف المنتج':'ملف المقترح',String(o.title).replace(/^منتج:\s*/,''),esc(o.category||''))+`<div class="sheet-b">${gauge(sc)}${pr?facts([['السعر',M(pr.price)],['التكلفة',M(pr.cost)],['الهامش',pr.mg==null?'':Math.round(pr.mg)+'%'],['الإطلاق',pr.weeks?pr.weeks+' أسابيع':''],['المستهدف شهرياً',pr.monthly?String(pr.monthly):''],['سنوياً عند اكتمال الإطلاق',M(pr.year)],['القناة',esc(pr.ch)]])+(pr.what?`<p class="fnote">${esc(pr.what)}</p>`:''):(o.desc?`<p class="fnote">${esc(o.desc)}</p>`:'')}${facts([['الحالة',(OSTAT[o.status]||[''])[0]],['المتبنّي',esc(pName(o.owner)||'')]])}</div>
       <div class="sheet-f"><div class="r">${o.status!=='approved'&&o.status!=='doing'?`<button class="btn primary" data-act="op-status" data-v="معتمدة" data-id="${esc(o.id)}">اعتماد</button>`:''}${o.status!=='parked'?`<button class="btn ghost" data-act="op-status" data-v="مؤجلة" data-id="${esc(o.id)}">تأجيل</button>`:''}</div></div>`}
   else if(col==='weak'){const w=S.weak.find(x=>x.id===id);if(!w)return;const sc=scoreWeak(w),risk=/^خطر/.test(w.title||''),ar=S.areas.find(a=>a.id===w.area);
     h=head(risk?'ملف الخطر':'ملف نقطة الضعف',String(w.title).replace(/^خطر:\s*/,''),esc(ar?ar.name:''))+`<div class="sheet-b">${gauge(sc)}${facts([['الحالة',(WSTAT[w.status]||[''])[0]],['المسؤول',esc(pName(w.owner)||'')]])}
@@ -1582,7 +1584,7 @@ function openFile(col,id){
     h=head('ملف الخطة',p.title,esc(p.goal||''))+`<div class="sheet-b">${gauge(sc)}${facts([['الربع',p.quarter?qLabel(p.quarter):''],['الحالة',(PSTAT[p.status]||[''])[0]],['المسؤول',esc(pName(p.owner)||'')]])}</div>
       <div class="sheet-f"><div class="r">${p.status==='planned'?`<button class="btn primary" data-act="pn-status" data-v="قيد التنفيذ" data-id="${esc(p.id)}">اعتماد وبدء</button>`:p.status==='doing'?`<button class="btn primary" data-act="pn-status" data-v="مكتمل" data-id="${esc(p.id)}">تم</button>`:''}${p.status!=='hold'&&p.status!=='done'?`<button class="btn ghost" data-act="pn-status" data-v="متوقف" data-id="${esc(p.id)}">إيقاف</button>`:''}</div></div>`}
   if(h)openModal(h,true)}
-const dcard=(kind,sc,title,sub,btns,col,id,extra)=>`<div class="dcard ${sc.l[1]}"><div class="dc-top"><span class="kind">${kind}</span>${ring(sc.pct,sc.l[1],0,'')}</div><button class="dc-t" data-act="file" data-col="${col}" data-id="${esc(id)}">${esc(title)}</button>${sub?`<span class="dc-s">${sub}</span>`:''}${extra||''}<div class="acts">${btns}</div></div>`;
+const dcard=(kind,sc,title,sub,btns,col,id,extra)=>`<div class="dcard click ${sc.l[1]}" data-act="file" data-col="${col}" data-id="${esc(id)}"><div class="dc-top"><span class="kind">${kind}</span>${ring(sc.pct,sc.l[1],0,'')}</div><button class="dc-t" data-act="file" data-col="${col}" data-id="${esc(id)}">${esc(title)}</button>${sub?`<span class="dc-s">${sub}</span>`:''}${extra||''}<div class="acts">${btns}</div></div>`;
 
 VIEWS.follow=function(){
   const C=cockpit(),hr=new Date().getHours(),nm=ME&&ME.name?ME.name.split(' ')[0]:'',h=health();
@@ -1683,7 +1685,7 @@ VIEWS.grow=function(){
   const tot=P.target+y27,w1=P.target/tot*100,w2=y27/tot*100;
   const approved=prods.filter(x=>x.o.status==='approved'||x.o.status==='doing').length;
   const card=({o,p})=>{const cls=p.mg==null?'':p.mg>=50?'ok':p.mg>=P.margin?'warn':'bad';
-    return `<div class="dcard ${cls}"><div class="dc-top"><span class="kind">${esc(p.ch||o.category||'')}</span>${p.mg==null?'':ring(p.mg,cls,0,'')}</div>
+    return `<div class="dcard click ${cls}" data-act="file" data-col="opps" data-id="${esc(o.id)}"><div class="dc-top"><span class="kind">${esc(p.ch||o.category||'')}</span>${p.mg==null?'':ring(p.mg,cls,0,'')}</div>
       <button class="dc-t" data-act="file" data-col="opps" data-id="${esc(o.id)}">${esc(String(o.title).replace(/^منتج:\s*/,''))}</button>
       <div class="lm"><b>${M(p.price)}</b><span>تكلفة ${M(p.cost)} · هامش ${p.mg==null?'—':pc(p.mg)}</span></div>
       <span class="dc-s">${p.weeks?'إطلاق خلال '+p.weeks+(p.weeks>2?' أسابيع':p.weeks==1?' أسبوع':' أسبوعين')+' · ':''}${p.monthly?p.monthly+' شهرياً · ':''}${M(p.year)} سنوياً</span>
@@ -1706,13 +1708,13 @@ VIEWS.grow=function(){
   const sectors={};gl.forEach(p=>{const k=sectorOf(p);sectors[k]=(sectors[k]||0)+(+p.value||0)});
   const secRows=Object.entries(sectors).sort((a,b)=>b[1]-a[1]);const secMax=Math.max(1,...secRows.map(x=>x[1]));
   const kinds={};gl.forEach(p=>{const k=kindOf(p)[0];kinds[k]=(kinds[k]||0)+1});
-  const gcard=p=>{const sc=scoreLead(p),k=kindOf(p);return `<div class="dcard ${sc.l[1]}"><div class="dc-top"><span class="kind">${esc(sectorOf(p))} · ${pill(k[0],k[1])}</span>${ring(sc.pct,sc.l[1],0,'')}</div>
+  const gcard=p=>{const sc=scoreLead(p),k=kindOf(p);return `<div class="dcard click ${sc.l[1]}" data-act="file" data-col="pipeline" data-id="${esc(p.id)}"><div class="dc-top"><span class="kind">${esc(sectorOf(p))} · ${pill(k[0],k[1])}</span>${ring(sc.pct,sc.l[1],0,'')}</div>
       <button class="dc-t" data-act="file" data-col="pipeline" data-id="${esc(p.id)}">${esc(p.agency||'')}</button><span class="dc-s">${esc(p.title)}</span>
       <div class="lm"><b>${p.value?M(p.value):'—'}</b><span>${esc(p.ctype||'')}</span></div>
       ${when(p)?`<span class="dc-s">${esc(when(p))}</span>`:''}
       <div class="acts">${p.status==='lead'?`<button class="btn xs primary" data-act="pl-status" data-v="مسودة" data-id="${esc(p.id)}">نتقدم</button><button class="btn xs ghost" data-act="pl-status" data-v="مستبعد" data-id="${esc(p.id)}">مستبعد</button>`:pill((PSTAT2[p.status]||[''])[0],(PSTAT2[p.status]||['',''])[1])}</div></div>`};
   const radarHtml=gl.length?`
-  <section class="three" style="margin-top:16px">
+  <section class="three">
     ${pbox('جهات وفعاليات مرشّحة',gl.length,glStrong+' قوية · '+Object.entries(kinds).map(([k,n])=>n+' '+k).join(' · '))}
     ${pbox('قيمة تقديرية (ريال)',NFC.format(glV),'تُضاف إلى خط العروض بعد قرارك')}
     ${pbox('آخر دورة رادار',cycTxt?pd(cycTxt)?pd(cycTxt).toLocaleDateString('en-GB'):esc(cycTxt):'—','تُعاد كل أحد')}
@@ -1720,26 +1722,27 @@ VIEWS.grow=function(){
   <section class="panel s12" style="margin-top:16px"><h3>${ic('layers')}القطاعات المرشّحة<small>بالريال</small></h3><div class="hbars">${secRows.map(([k,v])=>`<div class="hrow"><span class="hl">${esc(k)}</span><span class="hb"><i style="width:${(v/secMax*100).toFixed(0)}%"></i></span><span class="num">${NFC.format(v)}</span></div>`).join('')}</div></section>
   ${Object.keys(byQ).sort().map(q=>`<section class="panel s12" style="margin-top:16px"><h3>${ic('cal')}${esc(qLabel(q))}<small>${byQ[q].length}</small></h3><div class="dcards">${byQ[q].slice().sort((a,b)=>scoreLead(b).pct-scoreLead(a).pct).map(gcard).join('')}</div></section>`).join('')}`:'';
   const steps=gplans.map(p=>`<div class="scard ${p.quarter===curQ()?'hot':''}"><span class="kind">${p.quarter?esc(qLabel(p.quarter)):'خطة'}</span><div class="st"><button class="dc-t" data-act="file" data-col="plans" data-id="${esc(p.id)}">${esc(String(p.title).replace(/^نمو:\s*/,''))}</button>${p.goal?`<span>${esc(p.goal)}</span>`:''}</div>${p.status==='doing'?acts(['pn-status','مكتمل','تم','primary',`data-id="${esc(p.id)}"`]):acts(['pn-status','قيد التنفيذ','بدأنا','primary',`data-id="${esc(p.id)}"`])}</div>`).join('');
+  const radarTop=gl.length?radarHtml:`<section class="three">${pbox('جهات وفعاليات مرشّحة',0,'')}${pbox('آخر دورة رادار',cycTxt?pd(cycTxt)?pd(cycTxt).toLocaleDateString('en-GB'):esc(cycTxt):'—','تُعاد كل أحد')}${pbox('المنتجات المقترحة',prods.length,'')}</section>`;
   return `
-  <section class="three">
-    ${pbox('دخل المنتجات 2027 (ريال)',y27?NFC.format(y27):'—',prods.length+' منتجات · '+Math.round(GROW_RAMP*100)+'% من طاقة التشغيل','ok')}
-    ${pbox('هامش المنتجات',run?pc(prof/run*100):'—','مقابل '+P.margin+'% في المنافسات · ربح '+NFC.format(p27)+' ر.س')}
-    ${pbox('دخل متكرر سنوياً (ريال)',rec?NFC.format(rec*GROW_RAMP):'—','اشتراكات ومتابعة شهرية')}
+  ${radarTop}
+  <section class="panel s12" style="margin-top:24px"><h3>${ic('trend')}منتجات يمكن إضافتها<small>${prods.length}</small></h3>
+    <div class="three" style="margin-bottom:12px">
+      ${pbox('دخل المنتجات 2027 (ريال)',y27?NFC.format(y27):'—',prods.length+' منتجات · '+Math.round(GROW_RAMP*100)+'% من طاقة التشغيل','ok')}
+      ${pbox('هامش المنتجات',run?pc(prof/run*100):'—','مقابل '+P.margin+'% في المنافسات · ربح '+NFC.format(p27)+' ر.س')}
+      ${pbox('دخل متكرر سنوياً (ريال)',rec?NFC.format(rec*GROW_RAMP):'—','اشتراكات ومتابعة شهرية')}
+    </div>
+    ${prods.length?`<div class="dcards">${prods.map(card).join('')}</div>`:empty('trend','لا منتجات بعد','')}
   </section>
   <section class="panel s12" style="margin-top:16px"><h3>${ic('layers')}محركا الدخل 2027</h3>
     <div class="pbar"><div class="k1" style="width:${w1.toFixed(0)}%"><b>${NFC.format(P.target)}</b>منافسات وعقود · ${pc(w1)}</div><div class="k3" style="width:${w2.toFixed(0)}%"><b>${NFC.format(y27)}</b>منتجات سريعة · ${pc(w2)}</div></div>
     <div class="keys"><span><i class="k1"></i>الهامش ${P.margin}%</span><span><i class="k3"></i>الهامش ${run?pc(prof/run*100):'—'}</span><span>الهامش المرجح للشركة: <b>${pc(blend)}</b></span><span>معتمد من المنتجات: <b>${approved} / ${prods.length}</b></span></div>
-  </section>
-  <section class="panel s12" style="margin-top:16px"><h3>${ic('trend')}المنتجات<small>${prods.length}</small></h3>
-    ${prods.length?`<div class="dcards">${prods.map(card).join('')}</div>`:empty('trend','لا منتجات بعد','')}
   </section>
   <section class="panel s12" style="margin-top:16px"><h3>${ic('coins')}رافعات الربح</h3>
     <div class="dcards">${lev.map(([t,v,s])=>`<div class="dcard ok"><span class="kind">${esc(t)}</span><div class="lm"><b>${esc(v)}</b></div>${s?`<span class="dc-s">${esc(s)}</span>`:''}</div>`).join('')}</div>
   </section>
   <section class="panel s12" style="margin-top:16px"><h3>${ic('flag')}خطة الإطلاق<small>${gplans.length}</small></h3>
     ${steps?`<div class="scards">${steps}</div>`:empty('flag','لا خطط نمو بعد','')}
-  </section>
-  ${radarHtml}`;
+  </section>`;
 };
 
 VIEWS.act=function(){
