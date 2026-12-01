@@ -599,6 +599,25 @@ h4.sub{margin:12px 0 6px;font-size:13.5px;font-weight:700;color:var(--fg-2)}
   .sheet{width:100%;max-height:92vh;border-radius:20px 20px 0 0;border-bottom:0}
   .sheet-b{padding:16px}
 }
+/* mobile: smaller type */
+@media (max-width:760px){
+  body{font-size:13px}
+  .eyebrow{font-size:11px}
+  body.simple .hero h1{font-size:19px}
+  .ph h1{font-size:20px}
+  .panel h3{font-size:14px}
+  .pbox b{font-size:20px}.pbox span{font-size:11px}.pbox em{font-size:11px}.pbox.t b{font-size:30px}
+  body.simple .six .pbox b{font-size:17px}
+  .three .pbox b{font-size:20px}
+  .health-t strong{font-size:14px}.health-t span{font-size:12px}.health .rv b{font-size:16px}
+  .dcard .dc-t{font-size:13.5px}.dcard .dc-s{font-size:11.5px}.dcard .lm b{font-size:16px}.dcard .kind{font-size:10.5px}
+  .acard .lt{font-size:13px}.acard .ls{font-size:11.5px}
+  .btn{font-size:13px}.btn.xs{font-size:12px;min-height:32px}
+  .chip{font-size:12px;padding:4px 10px}
+  .sheet h2{font-size:17px}.facts li{font-size:12.5px}.kv b{font-size:12.5px}.fnote{font-size:12.5px}
+  body.simple .tabs .tab{font-size:10.5px}
+  .list li,.notes li{font-size:13px}
+}
 .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 16px}.six .pbox b{font-size:24px}.six .pbox em{font-size:12px}.swot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.swot .pbox>span{font-size:13px}.swot .pbox ul{margin:8px 0 0;padding-inline-start:16px;font-size:13px;line-height:1.7;color:rgba(16,15,13,.8)}.swot .pbox li{margin-bottom:4px}.swot .pbox .pill{vertical-align:middle}.hero.cock{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center}.conds li .r{margin-inline-start:auto}.conds li .tick{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);margin-top:6px}
 @media (max-width:900px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}.swot{grid-template-columns:repeat(2,minmax(0,1fr))}.hero.cock{grid-template-columns:1fr}}@media (max-width:620px){.six{grid-template-columns:repeat(2,minmax(0,1fr))}.swot{grid-template-columns:1fr}}
 .conds{list-style:none;margin:0;padding:0;display:grid;gap:10px}.conds li{display:flex;gap:10px;align-items:flex-start}.conds li small{display:block;color:var(--fg-3)}.conds li.ok .tick{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -1082,8 +1101,8 @@ function tickClock(){const d=new Date();
   $('#clockD').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
 function todayEn(){return new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function hijri(){try{return new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'})}catch(e){return ''}}
-function effTheme(){const t=document.documentElement.getAttribute('data-theme');if(t)return t;return matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}
-function applyTheme(){let t=null;try{t=localStorage.getItem('tm-theme')}catch(e){}if(t)document.documentElement.setAttribute('data-theme',t);themeIcon()}
+function effTheme(){return document.documentElement.getAttribute('data-theme')||'light'}
+function applyTheme(){let t=null;try{t=localStorage.getItem('tm-theme')}catch(e){}document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');themeIcon()}
 function themeIcon(){$('#themeBtn').innerHTML=ic(effTheme()==='dark'?'sun':'moon')}
 function toggleTheme(){const n=effTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('tm-theme',n)}catch(e){}themeIcon()}
 
