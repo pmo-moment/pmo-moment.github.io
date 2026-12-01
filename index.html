@@ -1702,7 +1702,7 @@ VIEWS.grow=function(){
   const kindOf=p=>/اشتراك|شهري/.test(p.title||'')?['اشتراك','ok']:/سنوي/.test(p.ctype||'')?['عقد طويل','info']:/شراء/.test(p.ctype||'')?['سريع','warn']:['قصير',''];
   const when=p=>(String(p.notes||'').match(/الموعد:\s*([^·]+)/)||[])[1]||'';
   const sectorOf=p=>{const a=String(p.agency||'')+String(p.title||'');return /صحة/.test(a)?'الصحة':/تعليم|جامع|القدرات/.test(a)?'التعليم':/ترفيه|سياحة|العلا|SEVEN|موسم/.test(a)?'السياحة والترفيه':/موسيقى|بينالي|سينمائي|الثقافة|MDLBEAST/.test(a)?'الفن والثقافة':/القدية|البحر الأحمر الدولية|الدرعية|روشن/.test(a)?'مشاريع الصندوق':/الحج|نسك/.test(a)?'ضيوف الرحمن':/كرة|F1|المحركات|الرياضات/.test(a)?'الرياضة':'الأعمال والتقنية'};
-  const cyc=(S.plan||[]).find(x=>x.key==='آخر دورة نمو'),cycTxt=cyc&&cyc.value?String(cyc.value).slice(0,10):'';
+  const cyc=(S.plan||[]).find(x=>x.key==='آخر دورة نمو'),cycRaw=String(cyc&&cyc.value||'').trim(),cycTxt=/^\d{8}$/.test(cycRaw)?cycRaw.slice(0,4)+'-'+cycRaw.slice(4,6)+'-'+cycRaw.slice(6,8):cycRaw.slice(0,10); // «القيمة» تُحفظ رقماً في الملف
   const byQ={};gl.forEach(p=>{(byQ[p.quarter||'—']=byQ[p.quarter||'—']||[]).push(p)});
   const glV=gl.reduce((s,p)=>s+(+p.value||0),0),glStrong=gl.filter(p=>scoreLead(p).pct>=70).length;
   const sectors={};gl.forEach(p=>{const k=sectorOf(p);sectors[k]=(sectors[k]||0)+(+p.value||0)});
