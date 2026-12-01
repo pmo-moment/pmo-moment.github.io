@@ -1,0 +1,21 @@
+{
+ "base": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRO0woW6RVKPm-Chkygz3FAsjhClOA8Nh9V-MZzKaBSmjggXWIhjWSXbtIK-kicJ6KLCSn4qtMnE3WN/pub",
+ "gids": {
+  "الشركاء": "1692897796",
+  "المحاور": "1487860525",
+  "المشاريع": "804799294",
+  "المهام": "433345265",
+  "القرارات": "1176176040",
+  "الفرص": "1282346193",
+  "نقاط الضعف": "540257333",
+  "الخطط": "1560925135",
+  "المستهدفات": "580420348",
+  "الموظفون (عام)": "452891847",
+  "طاقم (عام)": "207321793",
+  "ملخص التكاليف": "518445809",
+  "الرادار": "1313385998",
+  "خط العروض 2027": "1978773017",
+  "خطة 2027": "38460438"
+ },
+ "api": "https://script.google.com/macros/s/AKfycbzIiweIgluCQ_N3GLOM8qItrMp2yRQ51e6h4mVwRtPHOqmspb6guhhaqlAhOAc5W_nM_g/exec"
+}
