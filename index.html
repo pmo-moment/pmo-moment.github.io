@@ -1699,12 +1699,12 @@ VIEWS.grow=function(){
   return `
   <section class="three">
     ${pbox('دخل المنتجات 2027 (ريال)',y27?NFC.format(y27):'—',prods.length+' منتجات · '+Math.round(GROW_RAMP*100)+'% من طاقة التشغيل','ok')}
-    ${pbox('هامش المنتجات',run?pc(prof/run):'—','مقابل '+P.margin+'% في المنافسات · ربح '+NFC.format(p27)+' ر.س')}
+    ${pbox('هامش المنتجات',run?pc(prof/run*100):'—','مقابل '+P.margin+'% في المنافسات · ربح '+NFC.format(p27)+' ر.س')}
     ${pbox('دخل متكرر سنوياً (ريال)',rec?NFC.format(rec*GROW_RAMP):'—','اشتراكات ومتابعة شهرية')}
   </section>
   <section class="panel s12" style="margin-top:16px"><h3>${ic('layers')}محركا الدخل 2027</h3>
     <div class="pbar"><div class="k1" style="width:${w1.toFixed(0)}%"><b>${NFC.format(P.target)}</b>منافسات وعقود · ${pc(w1)}</div><div class="k3" style="width:${w2.toFixed(0)}%"><b>${NFC.format(y27)}</b>منتجات سريعة · ${pc(w2)}</div></div>
-    <div class="keys"><span><i class="k1"></i>الهامش ${P.margin}%</span><span><i class="k3"></i>الهامش ${run?pc(prof/run):'—'}</span><span>الهامش المرجح للشركة: <b>${pc(blend)}</b></span><span>معتمد من المنتجات: <b>${approved} / ${prods.length}</b></span></div>
+    <div class="keys"><span><i class="k1"></i>الهامش ${P.margin}%</span><span><i class="k3"></i>الهامش ${run?pc(prof/run*100):'—'}</span><span>الهامش المرجح للشركة: <b>${pc(blend)}</b></span><span>معتمد من المنتجات: <b>${approved} / ${prods.length}</b></span></div>
   </section>
   <section class="panel s12" style="margin-top:16px"><h3>${ic('trend')}المنتجات<small>${prods.length}</small></h3>
     ${prods.length?`<div class="dcards">${prods.map(card).join('')}</div>`:empty('trend','لا منتجات بعد','')}
