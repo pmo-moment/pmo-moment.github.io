@@ -1720,7 +1720,6 @@ VIEWS.grow=function(){
   </section>
   <section class="panel s12" style="margin-top:16px"><h3>${ic('layers')}القطاعات المرشّحة<small>بالريال</small></h3><div class="hbars">${secRows.map(([k,v])=>`<div class="hrow"><span class="hl">${esc(k)}</span><span class="hb"><i style="width:${(v/secMax*100).toFixed(0)}%"></i></span><span class="num">${NFC.format(v)}</span></div>`).join('')}</div></section>
   ${Object.keys(byQ).sort().map(q=>`<section class="panel s12" style="margin-top:16px"><h3>${ic('cal')}${esc(qLabel(q))}<small>${byQ[q].length}</small></h3><div class="dcards">${byQ[q].slice().sort((a,b)=>scoreLead(b).pct-scoreLead(a).pct).map(gcard).join('')}</div></section>`).join('')}`:'';
-  const steps=gplans.map(p=>`<div class="scard ${p.quarter===curQ()?'hot':''}"><span class="kind">${p.quarter?esc(qLabel(p.quarter)):'خطة'}</span><div class="st"><button class="dc-t" data-act="file" data-col="plans" data-id="${esc(p.id)}">${esc(String(p.title).replace(/^نمو:\s*/,''))}</button>${p.goal?`<span>${esc(p.goal)}</span>`:''}</div>${p.status==='doing'?acts(['pn-status','مكتمل','تم','primary',`data-id="${esc(p.id)}"`]):acts(['pn-status','قيد التنفيذ','بدأنا','primary',`data-id="${esc(p.id)}"`])}</div>`).join('');
   const radarTop=gl.length?radarHtml:`<section class="three">${pbox('جهات وفعاليات مرشّحة',0,'')}${pbox('آخر دورة رادار',cycTxt?pd(cycTxt)?pd(cycTxt).toLocaleDateString('en-GB'):esc(cycTxt):'—','تُعاد كل أحد')}${pbox('المنتجات المقترحة',prods.length,'')}</section>`;
   return `
   ${radarTop}
