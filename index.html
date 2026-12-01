@@ -1695,6 +1695,30 @@ VIEWS.grow=function(){
     ['ثلاثة اشتراكات شهرية','75 ألف ر.س متكررة','تغطي أجور طاقم ثابت صغير قبل أي فعالية'],
     ['توحيد أجر كل دور','+5 إلى 8 نقاط هامش','39 متعاقداً بأسعار من 1,300 إلى 3,500 لليوم']];
   const gplans=S.plans.filter(p=>/^نمو:/.test(p.title||'')&&p.status!=='done');
+  // ===== رادار النمو: جهات وفعاليات وشركات مرشّحة (صفوف خط العروض مصدرها «رادار النمو»)
+  const gl=S.pipeline.filter(p=>String(p.src||'')==='رادار النمو'&&p.status!=='out'&&p.status!=='lost');
+  const kindOf=p=>/اشتراك|شهري/.test(p.title||'')?['اشتراك','ok']:/سنوي/.test(p.ctype||'')?['عقد طويل','info']:/شراء/.test(p.ctype||'')?['سريع','warn']:['قصير',''];
+  const when=p=>(String(p.notes||'').match(/الموعد:\s*([^·]+)/)||[])[1]||'';
+  const sectorOf=p=>{const a=String(p.agency||'')+String(p.title||'');return /صحة/.test(a)?'الصحة':/تعليم|جامع|القدرات/.test(a)?'التعليم':/ترفيه|سياحة|العلا|SEVEN|موسم/.test(a)?'السياحة والترفيه':/موسيقى|بينالي|سينمائي|الثقافة|MDLBEAST/.test(a)?'الفن والثقافة':/القدية|البحر الأحمر الدولية|الدرعية|روشن/.test(a)?'مشاريع الصندوق':/الحج|نسك/.test(a)?'ضيوف الرحمن':/كرة|F1|المحركات|الرياضات/.test(a)?'الرياضة':'الأعمال والتقنية'};
+  const cyc=(S.plan||[]).find(x=>x.key==='آخر دورة نمو'),cycTxt=cyc&&cyc.value?String(cyc.value).slice(0,10):'';
+  const byQ={};gl.forEach(p=>{(byQ[p.quarter||'—']=byQ[p.quarter||'—']||[]).push(p)});
+  const glV=gl.reduce((s,p)=>s+(+p.value||0),0),glStrong=gl.filter(p=>scoreLead(p).pct>=70).length;
+  const sectors={};gl.forEach(p=>{const k=sectorOf(p);sectors[k]=(sectors[k]||0)+(+p.value||0)});
+  const secRows=Object.entries(sectors).sort((a,b)=>b[1]-a[1]);const secMax=Math.max(1,...secRows.map(x=>x[1]));
+  const kinds={};gl.forEach(p=>{const k=kindOf(p)[0];kinds[k]=(kinds[k]||0)+1});
+  const gcard=p=>{const sc=scoreLead(p),k=kindOf(p);return `<div class="dcard ${sc.l[1]}"><div class="dc-top"><span class="kind">${esc(sectorOf(p))} · ${pill(k[0],k[1])}</span>${ring(sc.pct,sc.l[1],0,'')}</div>
+      <button class="dc-t" data-act="file" data-col="pipeline" data-id="${esc(p.id)}">${esc(p.agency||'')}</button><span class="dc-s">${esc(p.title)}</span>
+      <div class="lm"><b>${p.value?M(p.value):'—'}</b><span>${esc(p.ctype||'')}</span></div>
+      ${when(p)?`<span class="dc-s">${esc(when(p))}</span>`:''}
+      <div class="acts">${p.status==='lead'?`<button class="btn xs primary" data-act="pl-status" data-v="مسودة" data-id="${esc(p.id)}">نتقدم</button><button class="btn xs ghost" data-act="pl-status" data-v="مستبعد" data-id="${esc(p.id)}">مستبعد</button>`:pill((PSTAT2[p.status]||[''])[0],(PSTAT2[p.status]||['',''])[1])}</div></div>`};
+  const radarHtml=gl.length?`
+  <section class="three" style="margin-top:16px">
+    ${pbox('جهات وفعاليات مرشّحة',gl.length,glStrong+' قوية · '+Object.entries(kinds).map(([k,n])=>n+' '+k).join(' · '))}
+    ${pbox('قيمة تقديرية (ريال)',NFC.format(glV),'تُضاف إلى خط العروض بعد قرارك')}
+    ${pbox('آخر دورة رادار',cycTxt?pd(cycTxt)?pd(cycTxt).toLocaleDateString('en-GB'):esc(cycTxt):'—','تُعاد كل أحد')}
+  </section>
+  <section class="panel s12" style="margin-top:16px"><h3>${ic('layers')}القطاعات المرشّحة<small>بالريال</small></h3><div class="hbars">${secRows.map(([k,v])=>`<div class="hrow"><span class="hl">${esc(k)}</span><span class="hb"><i style="width:${(v/secMax*100).toFixed(0)}%"></i></span><span class="num">${NFC.format(v)}</span></div>`).join('')}</div></section>
+  ${Object.keys(byQ).sort().map(q=>`<section class="panel s12" style="margin-top:16px"><h3>${ic('cal')}${esc(qLabel(q))}<small>${byQ[q].length}</small></h3><div class="dcards">${byQ[q].slice().sort((a,b)=>scoreLead(b).pct-scoreLead(a).pct).map(gcard).join('')}</div></section>`).join('')}`:'';
   const steps=gplans.map(p=>`<div class="scard ${p.quarter===curQ()?'hot':''}"><span class="kind">${p.quarter?esc(qLabel(p.quarter)):'خطة'}</span><div class="st"><button class="dc-t" data-act="file" data-col="plans" data-id="${esc(p.id)}">${esc(String(p.title).replace(/^نمو:\s*/,''))}</button>${p.goal?`<span>${esc(p.goal)}</span>`:''}</div>${p.status==='doing'?acts(['pn-status','مكتمل','تم','primary',`data-id="${esc(p.id)}"`]):acts(['pn-status','قيد التنفيذ','بدأنا','primary',`data-id="${esc(p.id)}"`])}</div>`).join('');
   return `
   <section class="three">
@@ -1714,7 +1738,8 @@ VIEWS.grow=function(){
   </section>
   <section class="panel s12" style="margin-top:16px"><h3>${ic('flag')}خطة الإطلاق<small>${gplans.length}</small></h3>
     ${steps?`<div class="scards">${steps}</div>`:empty('flag','لا خطط نمو بعد','')}
-  </section>`;
+  </section>
+  ${radarHtml}`;
 };
 
 VIEWS.act=function(){
