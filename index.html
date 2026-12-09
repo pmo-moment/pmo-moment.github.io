@@ -645,6 +645,19 @@ h4.sub{margin:12px 0 6px;font-size:13.5px;font-weight:700;color:var(--fg-2)}
 }
 @media (max-width:420px){.pulse span:nth-child(n+3){display:none}}
 .sw{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;font-weight:700}.sw .ok{color:var(--ok)}.sw .bad{color:var(--bad)}
+.dcard{min-width:0;overflow:hidden}.dcard .dc-top{align-items:flex-start}.dcard .dc-top .kind{white-space:normal;line-height:1.5;overflow-wrap:anywhere;min-width:0;flex:1 1 auto;text-align:start}.dcard .dc-top .ringbox{flex:0 0 54px;margin-inline-start:4px}.dcard .dc-top .pill{white-space:normal}
+.dcard .dc-t{white-space:normal;overflow-wrap:anywhere;width:100%;display:block}.dcard .dc-s{overflow-wrap:anywhere;min-width:0}.dcard .acts>*{max-width:100%}.dcard .kind{overflow-wrap:anywhere}
+.ringbox svg{width:100%;height:100%;display:block}
+.tl .ti{min-width:0}.tl .ti .lt{all:unset;cursor:pointer;font-weight:700;font-size:13px;line-height:1.45;overflow-wrap:anywhere;display:block;color:inherit}.tl .ti .td{overflow-wrap:anywhere}
+.acard .lt{overflow-wrap:anywhere;white-space:normal;display:block;text-align:start}.acard .ls{overflow-wrap:anywhere}
+.sheet-h h2{overflow-wrap:anywhere;min-width:0}.sheet-h>div{min-width:0}.kv b{display:block}.fgauge .sw{margin-top:6px}
+.scard .st b,.scard .st .dc-t{white-space:normal;overflow-wrap:anywhere}.scard .kind{white-space:normal;overflow-wrap:anywhere;max-width:40%}
+.chips .chip{white-space:nowrap}.pbox span,.pbox em{overflow-wrap:anywhere}
+@media (max-width:620px){#userChip{display:none}#previewBtn{padding:6px 10px;font-size:12px}.bar-act{gap:6px}.bar-row{gap:8px}.dcard .dc-top .ringbox{flex-basis:48px;width:48px;height:48px}}
+.dcards{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}.acards{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))}.kv{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}.scard{flex-wrap:wrap}.scard .st{flex:1 1 140px}
+@media (max-width:400px){.brand{flex:0 0 auto;max-width:46%}.brand-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}}
+@media (max-width:430px){[data-act="partners"].icon-btn{display:none}.brand{max-width:40%}#previewBtn{padding:6px 9px}}
+@media (max-width:340px){.bar-act{gap:4px}#previewBtn{padding:6px 7px;font-size:11.5px}.brand{max-width:30%}}
 </style>
 </head>
 <body>
@@ -1225,6 +1238,7 @@ function render(){
   renderInbox();
   resolvePeople();
 }
+let _rzT=0;window.addEventListener('resize',()=>{clearTimeout(_rzT);_rzT=setTimeout(()=>{try{if(AUTH.token)renderTabs()}catch(e){}},150)});
 function renderTabs(){
   const ot=openTasks(),ov=ot.filter(isOver).length,wk=S.weak.filter(w=>w.status!=='closed').length;
   const pl=S.projects.filter(isProjLate).length;
@@ -1232,7 +1246,7 @@ function renderTabs(){
   const rs=S.radar.filter(r=>bdOpen(r)&&dTo(r.due)<=5).length;
   const badge={bd:rs?`<span class="n bad">${rs}</span>`:'',people:pb?`<span class="n bad">${pb}</span>`:'',work:pl?`<span class="n bad">${pl}</span>`:'',tasks:ov?`<span class="n bad">${ov}</span>`:(ot.length?`<span class="n">${ot.length}</span>`:''),weak:wk?`<span class="n">${wk}</span>`:''};
   const mb=$('#modeBtn');if(mb)mb.hidden=true;const hb=document.querySelector('[data-act="help"]');if(hb)hb.hidden=true;
-  const uc=$('#userChip');if(uc){uc.hidden=!AUTH.user;if(AUTH.user){uc.textContent=AUTH.user.name+' · '+AUTH.user.role;uc.className='mode ok'}}const lb=$('#logoutBtn');if(lb)lb.hidden=!AUTH.token;const rb=document.querySelector('[data-act="report"]');if(rb)rb.hidden=true;const pv=$('#previewBtn');if(pv){pv.hidden=!REAL_FIN();pv.textContent=PREVIEW?'إنهاء المعاينة':'معاينة كموظف';pv.className='btn '+(PREVIEW?'primary':'ghost')}
+  const uc=$('#userChip');if(uc){uc.hidden=!AUTH.user;if(AUTH.user){uc.textContent=AUTH.user.name+' · '+AUTH.user.role;uc.className='mode ok'}}const lb=$('#logoutBtn');if(lb)lb.hidden=!AUTH.token;const rb=document.querySelector('[data-act="report"]');if(rb)rb.hidden=true;const pv=$('#previewBtn');if(pv){pv.hidden=!REAL_FIN();const nar=matchMedia('(max-width:430px)').matches;pv.textContent=PREVIEW?(nar?'إنهاء':'إنهاء المعاينة'):(nar?'معاينة':'معاينة كموظف');pv.className='btn '+(PREVIEW?'primary':'ghost')}
   if(simple()){const T=trk();const sb={follow:T.near.length+T.late.length?`<span class="n bad">${T.near.length+T.late.length}</span>`:'',opps:T.openRadar.length?`<span class="n">${T.openRadar.length}</span>`:''};
     $('#tabs').className='tabs simple';$('#tabs').innerHTML=spages().map(p=>`<button class="tab" role="tab" aria-selected="${UI.page===p.k||(UI.page==='project'&&p.k==='analyze')}" data-act="go" data-v="${p.k}">${ic(p.i)}${p.t}${sb[p.k]||''}</button>`).join('');return}
   $('#tabs').className='tabs';
