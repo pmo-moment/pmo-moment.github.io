@@ -1588,7 +1588,7 @@ function scoreRadar(r){const t=s=>String(s||''),f=[],n=dTo(r.due),tt=t(r.title)+
   f.push(CORE_KEYS.some(k=>(t(r.agency)+t(r.sector)+t(r.title)).includes(k))?['قطاع أساسي في الخطة',10,10]:['قطاع تدريجي',5,10]);
   f.push(/مطلوب/.test(t(r.guar))?['ضمان ابتدائي مطلوب',3,8]:['بلا ضمان',8,8]);
   f.push(r.fee!=null&&r.fee<=1000?['كراسة ميسّرة',7,7]:r.fee!=null?['كراسة مكلفة',3,7]:['الكراسة غير معروفة',4,7]);
-  const ex=S.radar.find(x=>x.status==='out'&&x.decision&&x.agency&&r.agency&&x.ref!==r.ref&&t(x.agency).trim()===t(r.agency).trim());
+  const ex=S.radar.find(x=>x.status==='out'&&x.decision&&!/^رادار:/.test(t(x.decision))&&x.agency&&r.agency&&x.ref!==r.ref&&t(x.agency).trim()===t(r.agency).trim());
   if(ex)f.push(['استُبعدت من الجهة نفسها: '+t(ex.decision).split('·')[0].trim().slice(0,50),0,10]);
   const pct=sum(f);return {pct,f,l:sLabel(pct),k:'قوة الفرصة'}}
 function scoreOpp(o){const i=+o.impact||3,e=+o.effort||3,v=votesOf(o.id).length;const f=[['الأثر '+i+' من 5',i*12],['الجهد '+e+' من 5',(6-e)*6],[v?v+' مؤيد':'بلا مؤيدين',Math.min(10,v*5)]];const pct=sum(f);return {pct,f,l:sLabel(pct),k:'قوة المقترح'}}
@@ -1614,7 +1614,7 @@ function openFile(col,id){
       <div class="sheet-f"><div class="r">${saleActs(p)}${link?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`}
   else if(col==='radar'){const r=S.radar.find(x=>x.ref===id||x.id===id);if(!r)return;const sc=scoreRadar(r),link=safeUrl(r.link),st=(RSTAT[r.status]||[''])[0];
     h=head('ملف المنافسة',r.title,esc(r.agency||''))+`<div class="sheet-b">${gaugeLite(sc)}${facts([['النوع',esc(r.type||'')],['القطاع',esc(r.sector||'')],['التصنيف',(RCLS[r.cls]||[''])[0]],['آخر موعد',esc(dueTxt(r))],['مدة العقد',esc(r.dur||'')],['الكراسة',r.fee!=null?NF.format(r.fee)+' ر.س':''],['الضمان الابتدائي',esc(r.guar||'')],['طريقة التقديم',esc(r.method||'')],['الرقم المرجعي',esc(r.ref||'')],['المصدر',esc(r.src||'')],['الحالة',bdOpen(r)?'':st],['المفوض',r.status==='go'?esc(pName(r.owner)||''):'']])}${r.read?`<p class="fnote">${esc(r.read)}</p>`:''}${r.decision?`<p class="muted sm">${esc(r.decision)}</p>`:''}</div>
-      <div class="sheet-f"><div class="r">${FIN()&&bdOpen(r)?`<button class="btn primary" data-act="assign-open" data-col="radar" data-id="${esc(r.ref)}">تقديم</button><button class="btn ghost" data-act="exclude-open" data-col="radar" data-id="${esc(r.ref)}">استبعاد</button>`:''}${link?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`}
+      <div class="sheet-f"><div class="r">${FIN()&&bdOpen(r)?`<button class="btn primary" data-act="assign-open" data-col="radar" data-id="${esc(r.ref)}">تقديم</button><button class="btn ghost" data-act="exclude-open" data-col="radar" data-id="${esc(r.ref)}">استبعاد</button>`:''}${FIN()&&r.status==='out'&&(dTo(r.due)==null||dTo(r.due)>=0)?`<button class="btn primary" data-act="rd-restore" data-id="${esc(r.ref)}">إعادة</button>`:''}${link?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`}
   else if(col==='opps'){const o=S.opps.find(x=>x.id===id);if(!o)return;const sc=scoreOpp(o),pr=isProd(o)?prodOf(o):null;
     h=head(pr?'ملف المنتج':'ملف المقترح',String(o.title).replace(/^منتج:\s*/,''),esc(o.category||''))+`<div class="sheet-b">${gauge(sc)}${pr?facts([['الإطلاق',pr.weeks?(pr.weeks==1?'أسبوع':pr.weeks==2?'أسبوعان':pr.weeks+' أسابيع'):''],['المستهدف شهرياً',pr.monthly?String(pr.monthly):''],['القناة',esc(pr.ch)]])+(pr.what?`<p class="fnote">${esc(pr.what)}</p>`:''):(o.desc?`<p class="fnote">${esc(o.desc)}</p>`:'')}${facts([['الحالة',(OSTAT[o.status]||[''])[0]],['المتبنّي',esc(pName(o.owner)||'')]])}</div>
       <div class="sheet-f"><div class="r">${FIN()&&o.status!=='approved'&&o.status!=='doing'?`<button class="btn primary" data-act="op-status" data-v="معتمدة" data-id="${esc(o.id)}">اعتماد</button>`:''}${FIN()&&o.status!=='parked'?`<button class="btn ghost" data-act="op-status" data-v="مؤجلة" data-id="${esc(o.id)}">تأجيل</button>`:''}</div></div>`}
@@ -1732,6 +1732,7 @@ function assignSave(){const col=($('#asCol')||{}).value,id=($('#asId')||{}).valu
       const q=r.due?r.due.slice(0,4)+'-Q'+(Math.floor((+r.due.slice(5,7)-1)/3)+1):'';
       bdPending('pipeline',x=>x.title&&x.title.trim()===r.title.trim(),{stage:TRK_PREP,status:'draft',ownerName:owner,nextAt:r.due},{id:'tmp-'+Date.now(),agency:r.agency,title:r.title,ctype:'',value:null,quarter:q,status:'draft',stage:TRK_PREP,src:'رادار',owner:'',ownerName:owner,nextAt:r.due,notes:'آخر موعد للتقديم: '+dueTxt(r),updatedAt:Date.now()})})}
   else{const p=S.pipeline.find(x=>x.id===id);if(!p)return;saleStage(p.title,TRK_PREP,{owner})}}
+function rdRestore(ref){if(!FIN())return;const r=S.radar.find(x=>x.ref===ref);if(!r)return;bdPost({kind:'radar-status',ref,status:'جديد',decision:'أُعيدت'},()=>bdPending('radar',x=>x.ref===ref,{status:'new',decision:'أُعيدت · '+bdBy()+' · '+bdStamp()}))}
 function openExclude(col,id){if(!FIN())return;const r=col==='radar'?S.radar.find(x=>x.ref===id):S.pipeline.find(x=>x.id===id);if(!r)return;MODAL={col:'__excl',id};
   openModal(`<div class="sheet-h"><div><div class="eyebrow">استبعاد</div><h2>${esc(r.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(r.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
   <form class="sheet-b" novalidate><input type="hidden" id="exCol" value="${col}"><input type="hidden" id="exId" value="${esc(id)}"><div class="form">
@@ -1828,9 +1829,16 @@ VIEWS.opps=function(){
   items=items.slice().sort((a,b)=>(b.sc.pct-a.sc.pct)||((pd(a.due)||9e15)-(pd(b.due)||9e15)));
   const excl=S.radar.filter(r=>r.status==='out').sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   const chips=[['all','الكل',all.length],['soon','تُغلق خلال 7 أيام',n7],['strong','قوية',strong],['plan','داخل الخطة',inplan],['out','مستبعدة',excl.length]];
-  if(F==='out')return `<section class="three">${pbox('منافسات متاحة',all.length,'')}${pbox('تُغلق خلال 7 أيام',n7,'',n7?'bad':'')}${pbox('مستبعدة',excl.length,'')}</section>
+  const isAuto=r=>/^رادار:/.test(String(r.decision||'')),rsn=r=>String(r.decision||'').replace(/^رادار:\s*/,'').split('·')[0].trim();
+  const canRestore=r=>FIN()&&(dTo(r.due)==null||dTo(r.due)>=0);
+  const xc=r=>{const link=safeUrl(r.link);return `<div class="dcard click" data-act="file" data-col="radar" data-id="${esc(r.ref)}"><div class="dc-top"><span class="kind">${esc(r.agency||'')}</span>${pill(isAuto(r)?'من الرادار':'استبعاد الشريك',isAuto(r)?'mute':'warn')}</div>
+      <button class="dc-t" data-act="file" data-col="radar" data-id="${esc(r.ref)}">${esc(r.title)}</button>
+      <span class="dc-s">${r.due?'يُغلق '+esc(dueInfo(r.due).t)+' · ':''}${esc(rsn(r)||'بلا سبب')}</span>
+      <div class="acts">${canRestore(r)?`<button class="btn xs primary" data-act="rd-restore" data-id="${esc(r.ref)}">إعادة</button>`:''}${link?`<a class="btn xs ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`};
+  const grp=(t,arr)=>arr.length?`<section class="panel s12" style="margin-top:16px"><h3>${ic('target')}${t}<small>${arr.length}</small></h3><div class="dcards">${arr.map(xc).join('')}</div></section>`:'';
+  if(F==='out')return `<section class="three">${pbox('منافسات متاحة',all.length,'')}${pbox('مستبعد من الرادار',excl.filter(isAuto).length,'')}${pbox('استبعاد الشريك',excl.filter(r=>!isAuto(r)).length,'')}</section>
   <div class="chips">${chips.map(([k,t,c])=>`<button class="chip ${F===k?'on':''}" data-act="ofilt" data-v="${k}">${t} <b>${c}</b></button>`).join('')}</div>
-  ${excl.length?`<div class="dcards">${excl.map(r=>`<div class="dcard click" data-act="file" data-col="radar" data-id="${esc(r.ref)}"><div class="dc-top"><span class="kind">${esc(r.agency||'')}</span>${pill('مستبعدة','mute')}</div><button class="dc-t" data-act="file" data-col="radar" data-id="${esc(r.ref)}">${esc(r.title)}</button><span class="dc-s">${esc(String(r.decision||'').split('·')[0].trim()||'بلا سبب')}</span></div>`).join('')}</div>`:empty('target','لا مستبعدات','')}`;
+  ${grp('مستبعد من الرادار',excl.filter(isAuto))}${grp('استبعاد الشريك',excl.filter(r=>!isAuto(r)))}${excl.length?'':empty('target','لا مستبعدات','')}`;
   return `<section class="three">${pbox('منافسات متاحة',all.length,'')}${pbox('تُغلق خلال 7 أيام',n7,'',n7?'bad':'')}${pbox('قوية',strong,'70% فأكثر',strong?'ok':'')}</section>
   <div class="chips">${chips.map(([k,t,c])=>`<button class="chip ${F===k?'on':''}" data-act="ofilt" data-v="${k}">${t} <b>${c}</b></button>`).join('')}</div>
   ${items.length?`<div class="dcards">${items.map(x=>x.k==='radar'?rdCard(x.r,x.sc):ldCard(x.p,x.sc)).join('')}</div>`:empty('target','لا فرص متاحة','')}`;
@@ -2434,6 +2442,7 @@ document.addEventListener('click',async e=>{
     case 'sent-open':openSent(id);break;
     case 'sent-save':if(FIN())sentSave();break;
     case 'ofilt':UI.oFilter=el.dataset.v;saveUI();render();break;
+    case 'rd-restore':rdRestore(id);break;
     case 'sfilter':UI.sFilter=el.dataset.v;saveUI();render();break;
     case 'dflt':UI.dFilter=el.dataset.v;saveUI();render();break;
     case 'pn-status':pnStatus(id,el.dataset.v);break;
