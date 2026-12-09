@@ -927,7 +927,15 @@ const FIN=()=>REAL_FIN()&&!PREVIEW;
 function togglePreview(){PREVIEW=PREVIEW?'':'موظف';if(PREVIEW)lsSet('tm-preview',PREVIEW);else lsDel('tm-preview');if(!$('#modal').hidden)closeModal();navTo('follow')}
 function setAuth(tok,user){AUTH.token=tok||'';AUTH.user=user||null;if(tok&&user){lsSet('tm-token',tok);lsSet('tm-user',JSON.stringify(user));lsSet('tm-me',user.name);lsSet('tm-author',user.name);ME={name:user.name}}else{lsDel('tm-token');lsDel('tm-user');ME=null}}
 function logout(){PREVIEW='';lsDel('tm-preview');try{Object.keys(localStorage).filter(k=>k.indexOf('tm-data-')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}setAuth('',null);COLS.forEach(c=>S[c]=[]);CAN_KNOWN=false;render()}
-async function apiPost(payload){const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({token:AUTH.token},payload))});return r.json()}
+async function apiPost(payload,tries){const body=JSON.stringify(Object.assign({token:AUTH.token},payload));let last=null;
+  for(let i=0;i<(tries||3);i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),45000);
+    try{const r=await fetch(API,{method:'POST',body,signal:ac.signal,cache:'no-store'});const txt=await r.text();
+      try{return JSON.parse(txt)}catch(_){last=new Error('bad-json');console.warn('api non-json',r.status,txt.slice(0,200))}}
+    catch(e){last=e;console.warn('api error',e&&e.name,e&&e.message)}
+    finally{clearTimeout(t)}
+    await new Promise(r=>setTimeout(r,1500*(i+1)))}
+  throw last||new Error('api')}
+const apiErrTxt=e=>!navigator.onLine?'لا يوجد اتصال بالإنترنت':e&&e.name==='AbortError'?'الخادم تأخر في الرد، أعد المحاولة':e&&e.message==='bad-json'?'الخادم ردّ بخطأ، أعد المحاولة':'تعذّر الاتصال، أعد المحاولة';
 async function doLogin(){const code=(($('#loginCode')||{}).value||'').trim(),err=$('#loginErr');if(!code){if(err)err.textContent='اكتب رمزك';return}
   if(err)err.textContent='…';
   try{const r=await fetch(API,{method:'POST',body:JSON.stringify({kind:'login',code})});const j=await r.json();if(!j.ok){if(err)err.textContent=j.error||'الرمز غير صحيح';return}setAuth(j.token,j.user);MODE='loading';render();await loadStatic()}catch(e){if(err)err.textContent='تعذّر الاتصال'}}
@@ -1110,7 +1118,7 @@ async function loadStatic(){
   if(!CAN_KNOWN){try{const c=JSON.parse(lsGet('tm-data-'+(AUTH.user&&AUTH.user.name||''))||'null');if(c&&c.d){COLS.forEach(k=>S[k]=Array.isArray(c.d[k])?c.d[k]:[]);applyPending();MODE='static';CAN_WRITE=false;CAN_KNOWN=true;render()}}catch(e){}} // آخر نسخة محفوظة على الجهاز تظهر فوراً ثم تُحدَّث
   let d=null;
   try{d=await loadApi();META={publishedAt:Date.now(),live:true};try{lsSet('tm-data-'+(AUTH.user&&AUTH.user.name||''),JSON.stringify({at:Date.now(),d}))}catch(e){}}catch(e){console.warn('api load failed',e)}
-  if(!d){if(!CAN_KNOWN){MODE='static';CAN_WRITE=false;CAN_KNOWN=true;setNote(AUTH.token?'تعذّر الاتصال بملف البيانات الآن.':'')}render();return}
+  if(!d){if(!CAN_KNOWN){MODE='static';CAN_WRITE=false;CAN_KNOWN=true}setNote(AUTH.token?'تعذّر تحديث البيانات الآن':'');render();const nt=$('#note');if(nt&&AUTH.token){nt.innerHTML='تعذّر تحديث البيانات الآن <button class="btn xs primary" data-act="retry">أعد المحاولة</button>'}return}
   COLS.forEach(c=>S[c]=Array.isArray(d[c])?d[c]:[]);applyPending();
   MODE='static';CAN_WRITE=false;CAN_KNOWN=true;
   const m=$('#modeChip');if(m){m.textContent='مباشر · '+new Date().toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit'});m.className='mode ok';m.hidden=false}
@@ -1270,9 +1278,14 @@ function applyPending(){const cut=Date.now()-15*60000;PENDING.filter(x=>x.ts>cut
 async function bdPost(payload,onOk){
   if(!AUTH.token){toast('سجّل الدخول أولاً',1);return}
   toast('جارٍ الحفظ…');
-  try{const j=await apiPost(payload);
-    if(!j.ok){if(j.code==='auth'){logout();toast('انتهت الجلسة، سجّل الدخول من جديد',1);return}toast(j.error||'لم يُحفظ',1);return}
-    onOk&&onOk(j);if(!$('#modal').hidden)closeModal();render();toast('حُفظ')}catch(e){toast('تعذّر الاتصال',1)} }
+  let j=null;try{j=await apiPost(payload)}catch(e){toast(apiErrTxt(e),1);return}
+  if(!j.ok&&/مشغول/.test(j.error||'')){await new Promise(r=>setTimeout(r,2500));try{j=await apiPost(payload)}catch(e){toast(apiErrTxt(e),1);return}}
+  if(!j.ok){if(j.code==='auth'){logout();toast('انتهت الجلسة، سجّل الدخول من جديد',1);return}toast(j.error||'لم يُحفظ',1);return}
+  try{onOk&&onOk(j)}catch(e){console.error('onOk',e)}
+  if(!$('#modal').hidden)closeModal();
+  try{render()}catch(e){console.error('render',e)}
+  toast('حُفظ');refreshSoon() }
+let refreshT=0;function refreshSoon(){clearTimeout(refreshT);refreshT=setTimeout(async()=>{try{const d=await loadApi();COLS.forEach(c=>S[c]=Array.isArray(d[c])?d[c]:[]);applyPending();try{lsSet('tm-data-'+(AUTH.user&&AUTH.user.name||''),JSON.stringify({at:Date.now(),d}))}catch(e){}if($('#modal').hidden)render()}catch(e){console.warn('refresh',e)}},2500)}
 const bdBy=()=>AUTH.user?AUTH.user.name:(myName()||'مدير المشاريع');
 const bdStamp=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 function bdRadarStatus(ref,status){const r=S.radar.find(x=>x.ref===ref);if(!r)return;
@@ -2364,6 +2377,7 @@ document.addEventListener('click',async e=>{
   switch(a){
     case 'go':if(!$('#modal').hidden)closeModal();if(el.dataset.v!==UI.page)navTo(el.dataset.v);else{render();window.scrollTo({top:0})}break;
     case 'back':if(!$('#modal').hidden){closeModal();break}goBack();break;
+    case 'retry':setNote('');MODE='loading';render();loadStatic();break;
     case 'add':openForm(col);break;
     case 'edit':openForm(col,id);break;
     case 'close':closeModal();break;
