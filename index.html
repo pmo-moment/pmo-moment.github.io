@@ -1873,12 +1873,12 @@ VIEWS.pmo=function(){
   T.prep.filter(p=>!ownerTxt(p)).forEach(p=>need.push({c:'bad',k:'بلا موظف مسؤول',t:p.title,why:trkLine(p),col:'pipeline',id:p.id,w:8}));
   T.awardPast.forEach(p=>need.push({c:'warn',k:'الترسية',t:p.title,why:'موعد الترسية '+fmtD(p.award)+' مضى بلا نتيجة',col:'pipeline',id:p.id,w:7}));
   pjLate.forEach(p=>need.push({c:'bad',k:'مشروع متأخر',t:p.title,why:projHealth(p)[0],proj:1,id:p.id,w:7.5}));
-  pjRisk.forEach(p=>need.push({c:'warn',k:'تحت المراقبة',t:p.title,why:esc(p.client||''),proj:1,id:p.id,w:6}));
+  pjRisk.forEach(p=>need.push({c:'warn',k:'تحت المراقبة',t:p.title,why:p.client||'',proj:1,id:p.id,w:6}));
   C.unpriced.forEach(x=>need.push({c:'bad',k:'بلا قيمة عقد',t:x.p.title,why:'مصروفات '+M(x.f.total),proj:1,id:x.p.id,w:6.5}));
   C.low.forEach(x=>need.push({c:'warn',k:'هامش منخفض',t:x.p.title,why:'هامش '+Math.round(x.f.pct)+'% والقاعدة '+P.margin+'%',proj:1,id:x.p.id,w:5.5}));
   T.openRadar.filter(r=>dTo(r.due)<=5&&scoreRadar(r).pct>=70).forEach(r=>need.push({c:'warn',k:'منافسة قوية',t:r.title,why:'تُغلق '+dueInfo(r.due).t+' · بلا قرار',col:'radar',id:r.ref,w:5}));
   need.sort((a,b)=>b.w-a.w);
-  const ncard=x=>`<div class="acard ${x.c}"><span class="kind">${esc(x.k)}</span><button class="lt" ${x.proj?`data-act="open-project" data-id="${esc(x.id)}"`:`data-act="file" data-col="${x.col}" data-id="${esc(x.id)}"`}>${esc(x.t)}</button><span class="ls ${x.c}">${x.why}</span></div>`;
+  const ncard=x=>`<div class="acard ${x.c}"><span class="kind">${esc(x.k)}</span><button class="lt" ${x.proj?`data-act="open-project" data-id="${esc(x.id)}"`:`data-act="file" data-col="${x.col}" data-id="${esc(x.id)}"`}>${esc(x.t)}</button><span class="ls ${x.c}">${esc(x.why)}</span></div>`;
   const up=T.prep.map(p=>({d:deadlineOf(p),t:p.title,k:'إغلاق',a:`data-act="file" data-col="pipeline" data-id="${esc(p.id)}"`})).concat(
     T.wait.filter(p=>p.award).map(p=>({d:p.award,t:p.title,k:'ترسية',a:`data-act="file" data-col="pipeline" data-id="${esc(p.id)}"`})),
     act.filter(p=>p.due).map(p=>({d:p.due,t:p.title,k:'تسليم',a:`data-act="open-project" data-id="${esc(p.id)}"`})),
@@ -1920,9 +1920,9 @@ VIEWS.follow=function(){
     <section class="panel s12"><h3>${ic('brief')}مهامي<small>${T.myPrep.length}</small></h3>${T.myPrep.length?`<div class="dcards">${T.myPrep.map(trkCard).join('')}</div>`:empty('tick','لا مهام','')}</section>
     ${T.myWait.length?`<section class="panel s12" style="margin-top:16px"><h3>${ic('trend')}في انتظار الترسية<small>${T.myWait.length}</small></h3><div class="dcards">${T.myWait.map(trkCard).join('')}</div></section>`:''}`}
   const six=`<section class="six">${pbox('قدّمنا',T.sent.length,P.proposals?'من '+P.proposals+' مستهدفة':'',T.sent.length?'ok':'')}${pbox('في انتظار الترسية',T.wait.length,'')}${pbox('قيد الإعداد عند الموظف المسؤول',T.prep.length,'',T.prep.length?'warn':'')}${pbox('تقترب من الإغلاق',T.near.length,'خلال 3 أيام',T.near.length?'bad':'')}${pbox('قُبلت',T.won.length,'',T.won.length?'ok':'')}${pbox('لم تُقبل',T.lost.length,'')}</section>`;
-  const alerts=T.late.map(p=>({c:'bad',k:'فات',t:p.title,why:'لم يُرسل قبل الإغلاق',col:'pipeline',id:p.id})).concat(T.near.map(p=>({c:'bad',k:'إغلاق',t:p.title,why:trkLine(p),col:'pipeline',id:p.id})),T.awardPast.map(p=>({c:'warn',k:'ترسية',t:p.title,why:'موعد الترسية '+esc(p.award)+' مضى',col:'pipeline',id:p.id})));
+  const alerts=T.late.map(p=>({c:'bad',k:'فات',t:p.title,why:'لم يُرسل قبل الإغلاق',col:'pipeline',id:p.id})).concat(T.near.map(p=>({c:'bad',k:'إغلاق',t:p.title,why:trkLine(p),col:'pipeline',id:p.id})),T.awardPast.map(p=>({c:'warn',k:'ترسية',t:p.title,why:'موعد الترسية '+p.award+' مضى',col:'pipeline',id:p.id})));
   T.openRadar.filter(r=>dTo(r.due)<=5&&scoreRadar(r).pct>=50).sort((a,b)=>pd(a.due)-pd(b.due)).forEach(r=>alerts.push({c:'warn',k:'منافسة',t:r.title,why:'تُغلق '+dueInfo(r.due).t+' · بلا قرار',col:'radar',id:r.ref}));
-  const acard=x=>`<div class="acard ${x.c}"><span class="kind">${esc(x.k)}</span><button class="lt" data-act="file" data-col="${x.col}" data-id="${esc(x.id)}">${esc(x.t)}</button><span class="ls ${x.c}">${x.why}</span></div>`;
+  const acard=x=>`<div class="acard ${x.c}"><span class="kind">${esc(x.k)}</span><button class="lt" data-act="file" data-col="${x.col}" data-id="${esc(x.id)}">${esc(x.t)}</button><span class="ls ${x.c}">${esc(x.why)}</span></div>`;
   const up=T.prep.map(p=>({d:deadlineOf(p),t:p.title,k:'إغلاق',col:'pipeline',id:p.id})).concat(T.wait.filter(p=>p.award).map(p=>({d:p.award,t:p.title,k:'ترسية',col:'pipeline',id:p.id})),T.openRadar.map(r=>({d:r.due,t:r.title,k:'منافسة',col:'radar',id:r.ref}))).filter(x=>x.d&&dTo(x.d)>=0&&dTo(x.d)<=30).sort((a,b)=>pd(a.d)-pd(b.d)).slice(0,10);
   const tl=up.map(x=>{const di=dueInfo(x.d);return `<div class="ti ${di.c}"><span class="td">${esc(pd(x.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))} · ${esc(di.t)}</span><button class="lt" data-act="file" data-col="${x.col}" data-id="${esc(x.id)}">${esc(x.t)}</button><span class="kind">${esc(x.k)}</span></div>`}).join('');
   const track=T.prep.concat(T.wait),an=S.pipeline.filter(p=>/سنوي/.test(String(p.ctype||''))&&isWon(p)).length,amin=P.annualMin||2;
