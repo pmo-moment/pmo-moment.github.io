@@ -1017,7 +1017,7 @@ const DSTAT={doing:['قيد التنفيذ','info'],done:['منفّذ','ok'],hol
 const QUARTERS=(()=>{const d=new Date();let y=d.getFullYear(),q=Math.floor(d.getMonth()/3)+1;const o=[];for(let i=0;i<6;i++){o.push(y+'-Q'+q);if(++q>4){q=1;y++}}o.push('later');return o})();
 const QNAME={Q1:'الربع الأول',Q2:'الربع الثاني',Q3:'الربع الثالث',Q4:'الربع الرابع'};
 const KIND={notes:'ملاحظة',projects:'مشروع',tasks:'مهمة',opps:'فرصة',weak:'نقطة ضعف',plans:'خطة',decisions:'قرار',areas:'مؤشر',targets:'مستهدف',partners:'شريك',staff:'موظف',radar:'منافسة',pipeline:'عرض'};
-const COLS=['notes','partners','staff','areas','projects','tasks','opps','votes','weak','plans','targets','decisions','radar','pipeline','plan','logs','offers','users'];
+const COLS=['notes','partners','staff','areas','projects','tasks','opps','votes','weak','plans','targets','decisions','radar','pipeline','plan','logs','offers','users','roles'];
 const ROLES=['مدير المشاريع (PMO)','مدير مشروع','منسق إنتاج','مخرج','مصور فيديو','مصور فوتوغرافي','مشغل درون','مونتير','مصمم جرافيك وموشن','مهندس صوت','كاتب محتوى','أخصائي محتوى وسوشال','مساعد إنتاج','محلل بيانات'];
 const STYPE={perm:['موظف دائم','ok'],contract:['موظف عقد','info']};
 const CCAT=[['opc','عقد تشغيلي'],['equip','تأجير معدات'],['venue','مواقع وتصاريح'],['travel','نقل وإقامة وإعاشة'],['talent','مواهب ومؤدون'],['other','أخرى']];
@@ -1346,6 +1346,7 @@ function normalizeLive(T){
   tab('الرادار').filter(r=>r['المنافسة']).forEach(r=>D.radar.push({id:lid('rd',(r['الرقم المرجعي']||'')+r['المنافسة'],seen),ref:r['الرقم المرجعي'],src:r['المصدر'],agency:r['الجهة'],title:r['المنافسة'],type:r['النوع'],sector:r['القطاع'],cls:lenum('rcls',r['التصنيف'],'decide'),pub:ldate(r['تاريخ النشر']),due:ldate(r['آخر موعد']),dueAt:ldt(r['آخر موعد']),dur:r['مدة العقد'],fee:lnum(r['الكراسة']),guar:r['الضمان الابتدائي'],method:r['طريقة التقديم'],link:/^https?:\/\//i.test(r['الرابط']||'')?r['الرابط']:'',read:r['القراءة'],status:lenum('rstat',r['الحالة'],'new'),decision:r['القرار'],owner:person(r['المسؤول']),updatedAt:upd(r['آخر تحديث'])}));
   tab('خط العروض 2027').filter(r=>r['العرض']).forEach(r=>D.pipeline.push({id:lid('pp',r['العرض'],seen),agency:r['الجهة'],title:r['العرض'],ctype:r['نوع العقد'],value:lnum(r['القيمة']),quarter:lquarter(r['الربع']),status:lenum('pstat2',r['الحالة'],'draft'),sentAt:ldate(r['تاريخ التقديم']),signedAt:ldate(r['تاريخ التوقيع']),src:r['المصدر'],owner:person(r['المسؤول']),notes:r['ملاحظات'],fin:r['المراجعة المالية'],rel:r['مراجعة العلاقات'],board:r['قرار المجلس'],approval:r['الاعتماد النهائي'],updatedAt:upd(r['آخر تحديث']),stage:r['المرحلة'],contact:r['جهة الاتصال'],channel:r['قناة الإرسال'],lastContact:ldate(r['آخر تواصل']),nextAt:ldate(r['المتابعة القادمة']),link:/^https?:/i.test(r['رابط العرض']||'')?r['رابط العرض']:'',reason:r['سبب الفوز أو الخسارة'],pred:r['توقع صياد'],award:ldate(r['موعد الترسية']),ready:String(r['جاهزية التقديم']||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean),ownerName:(r['المسؤول']||'').trim()}));
   tab('سجل التواصل').filter(r=>r['الفرصة']).forEach((r,i)=>D.logs.push({id:'lg'+i,at:ldt(r['الوقت']),atD:ldate(r['الوقت']),title:(r['الفرصة']||'').trim(),by:r['المسؤول'],channel:r['القناة'],summary:r['الملخص'],next:r['الخطوة التالية'],nextAt:ldate(r['موعدها'])}));
+  tab('الأدوار والمسؤوليات').filter(r=>r['البند']).forEach(r=>D.roles.push({id:lid('rl',r['البند'],seen),title:r['البند'],kind:r['النوع']||'عليّ',status:r['الحالة']||'مقترح',approval:r['الاعتماد'],note:r['ملاحظة']}));
   tab('العروض الجاهزة').filter(r=>r['الجهة']||r['اسم العرض']).forEach((r,i)=>D.offers.push({id:'of'+i,agency:(r['الجهة']||'').trim(),topic:r['الموضوع'],name:r['اسم العرض'],link:/^https?:/i.test(r['الرابط']||'')?r['الرابط']:'',owner:r['المسؤول']}));
   tab('المستخدمون').filter(r=>r['الاسم']).forEach((r,i)=>D.users.push({id:'us'+i,name:(r['الاسم']||'').trim(),role:r['الدور'],status:r['الحالة'],duty:r['المسؤولية'],last:r['آخر دخول']}));
   tab('خطة 2027').filter(r=>r['البند']).forEach(r=>D.plan.push({id:lid('pn',r['البند'],seen),key:r['البند'].trim(),value:r['القيمة'],note:r['ملاحظة'],updatedAt:upd(r['آخر تحديث'])}));
@@ -1489,7 +1490,7 @@ function render(){
   const qi=$('#q');if(qi){qi.value=SEARCHQ[UI.page]||'';if(qi.value)applySearch(qi.value)}
   resolvePeople();
 }
-const SRCH_PAGES=['opps','submit','projects','grow'],SEARCHQ={};
+const SRCH_PAGES=['opps','submit','chase','projects','grow'],SEARCHQ={};
 const arNorm=t=>String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652\u0640]/g,'');
 function applySearch(q){const v=$('#view');if(!v)return;const t=arNorm(q).trim(),items=[...v.querySelectorAll('.dcard,.scard')];let shown=0;
   items.forEach(el=>{const ok=!t||arNorm(el.textContent).includes(t);el.hidden=!ok;if(ok)shown++});
@@ -1506,7 +1507,7 @@ function renderTabs(){
   const mb=$('#modeBtn');if(mb)mb.hidden=true;const hb=document.querySelector('[data-act="help"]');if(hb)hb.hidden=true;
   const uc=$('#userChip');if(uc){uc.hidden=!AUTH.user;if(AUTH.user){uc.textContent=AUTH.user.name+' · '+AUTH.user.role;uc.className='mode ok'}}const lb=$('#logoutBtn');if(lb)lb.hidden=!AUTH.token;const rb=document.querySelector('[data-act="report"]');if(rb)rb.hidden=true;const pv=$('#previewBtn');if(pv){pv.hidden=!REAL_FIN();const nar=matchMedia('(max-width:430px)').matches,nx=REAL_PMO()?(PREVIEW===''?'كشريك':PREVIEW==='شريك'?'كموظف':''):(PREVIEW?'':'كموظف');pv.textContent=nx?(nar?'معاينة':'معاينة '+nx):(nar?'إنهاء':'إنهاء المعاينة');pv.className='btn '+(PREVIEW?'primary':'ghost')}
   if(simple()){const T=trk();const sb={follow:!PMO()&&T.near.length+T.late.length?`<span class="n bad">${T.near.length+T.late.length}</span>`:'',opps:T.openRadar.length?`<span class="n">${T.openRadar.length}</span>`:'',submit:T.near.length+T.late.length?`<span class="n bad">${T.near.length+T.late.length}</span>`:(T.prep.length?`<span class="n">${T.prep.length}</span>`:'')};
-    const vis=spages().filter(p=>!(PMO()&&p.pmoHide));document.body.classList.toggle('onetab',vis.length<2);$('#tabs').className='tabs simple';$('#tabs').innerHTML=vis.map(p=>`<button class="tab" role="tab" aria-selected="${UI.page===p.k||(UI.page==='project'&&p.k==='analyze')}" data-act="go" data-v="${p.k}">${ic(p.i)}${p.t}${sb[p.k]||''}</button>`).join('');return}
+    const vis=spages().filter(p=>PMO()?!p.pmoHide:!p.partnerHide);document.body.classList.toggle('onetab',vis.length<2);$('#tabs').className='tabs simple';$('#tabs').innerHTML=vis.map(p=>`<button class="tab" role="tab" aria-selected="${UI.page===p.k||(UI.page==='project'&&p.k==='analyze')}" data-act="go" data-v="${p.k}">${ic(p.i)}${p.t}${sb[p.k]||''}</button>`).join('');return}
   $('#tabs').className='tabs';
   $('#tabs').innerHTML=PAGES.map(p=>`<button class="tab" role="tab" aria-selected="${UI.page===p.k||(UI.page==='project'&&p.k==='work')}" data-act="go" data-v="${p.k}">${ic(p.i)}${p.t}${badge[p.k]||''}</button>`).join('');
 }
@@ -1820,8 +1821,8 @@ VIEWS.status=function(){
 };
 
 /* ================= الوضع المبسّط: خمس شاشات ================= */
-const SPAGES_ALL=[{k:'follow',t:'أتابع',i:'pulse'},{k:'opps',t:'الفرص',i:'target',fin:1,pmoHide:1},{k:'submit',t:'التقديم',i:'check',pmo:1},{k:'projects',t:'المشاريع',i:'brief',pmo:1},{k:'money',t:'المالية',i:'coins',pmo:1},{k:'plan',t:'الخطة',i:'flag',pmo:1},{k:'grow',t:'النمو',i:'layers',fin:1,pmoHide:1}];
-const spages=()=>SPAGES_ALL.filter(p=>(!p.fin||FIN())&&(!p.pmo||PMO())).map(p=>p.k==='follow'&&PMO()?Object.assign({},p,{t:'لوحتي'}):p);
+const SPAGES_ALL=[{k:'follow',t:'أتابع',i:'pulse'},{k:'opps',t:'الفرص',i:'target',fin:1,pmoHide:1},{k:'submit',t:'التقديم',i:'check',pmo:1},{k:'chase',t:'المتابعة',i:'clock',pmo:1},{k:'insight',t:'التحليل',i:'trend',pmo:1},{k:'role',t:'دوري',i:'users',fin:1,partnerHide:1},{k:'projects',t:'المشاريع',i:'brief',pmo:1,pmoHide:1},{k:'money',t:'المالية',i:'coins',pmo:1,pmoHide:1},{k:'plan',t:'الخطة',i:'flag',pmo:1,pmoHide:1},{k:'grow',t:'النمو',i:'layers',fin:1,pmoHide:1}];
+const spages=()=>SPAGES_ALL.filter(p=>(!p.fin||FIN())&&(!p.pmo||PMO())).map(p=>p.k==='follow'&&PMO()?Object.assign({},p,{t:'لوحتي'}):p.k==='role'&&!PMO()?Object.assign({},p,{t:'دور مدير المشاريع'}):p);
 const SIMPLE_ONLY=/*SIMPLE_ONLY*/true;let NAV_DEPTH=0;
 function simple(){return true}
 function navTo(page){UI.page=page;saveUI();try{history.pushState({page},'','#'+page);NAV_DEPTH++}catch(_){}render();window.scrollTo({top:0})}
@@ -2111,37 +2112,43 @@ VIEWS.submit=function(){
   ${list.length?`<div class="dcards">${list.map(F==='res'?resCard:sbCard).join('')}</div>`:empty('check',F==='res'?'لا نتائج بعد':F==='wait'?'لا عروض بانتظار الترسية':'لا عروض قيد الإعداد','')}`;
 };
 const quad=items=>`<div class="quad">${items.join('')}</div>`;
+function chaseData(){const wait=S.pipeline.filter(isWait),leads=S.pipeline.filter(p=>p.status==='lead'&&isLeadStage(p)&&String(p.src||'')==='رادار النمو'),all=wait.concat(leads);
+  return {wait,leads,late:all.filter(p=>p.nextAt&&dTo(p.nextAt)<0),soon:all.filter(p=>p.nextAt&&dTo(p.nextAt)>=0&&dTo(p.nextAt)<=7),noContact:leads.filter(p=>!p.lastContact)}}
+function roleStats(){const R=S.roles||[];return {mine:R.filter(r=>r.kind==='عليّ').length,get:R.filter(r=>r.kind==='لي').length,approved:R.filter(r=>r.status==='معتمد').length,pending:R.filter(r=>r.status==='مقترح').length,decide:R.filter(r=>r.status==='للقرار').length}}
 VIEWS.pmo=function(){
-  const T=trk(),C=cockpit(),P=C.P,M=C.M,hr=new Date().getHours(),nm=AUTH.user?String(AUTH.user.name).split(' ')[0]:'';
-  const act=S.projects.filter(p=>!projDone(p)),pjRisk=act.filter(p=>projHealth(p)[1]==='warn'),pjLate=act.filter(p=>projHealth(p)[1]==='bad'),pjDone=S.projects.filter(projDone);
+  const T=trk(),C=cockpit(),P=C.P,M=C.M,CH=chaseData(),R=roleStats(),hr=new Date().getHours(),nm=AUTH.user?String(AUTH.user.name).split(' ')[0]:'';
+  const act=S.projects.filter(p=>!projDone(p)),pjRisk=act.filter(p=>projHealth(p)[1]==='warn'),pjLate=act.filter(p=>projHealth(p)[1]==='bad');
   const Qs=Object.keys(P.quarters).sort(),cq=Qs.find(q=>q>=curQ())||Qs[Qs.length-1],qSigned=S.pipeline.filter(p=>p.quarter===cq&&['signed','billed','paid'].includes(p.status)).reduce((a,p)=>a+(+p.value||0),0);
+  const sent30=S.pipeline.filter(p=>p.sentAt&&dTo(p.sentAt)>=-30).length,rate=T.won.length+T.lost.length?Math.round(T.won.length/(T.won.length+T.lost.length)*100):null;
   const go=(v,t)=>`<button class="btn xs ghost" data-act="go" data-v="${v}">${t}</button>`;
-  const panel=(icn,t,v,body)=>`<section class="panel s12" style="margin-top:16px"><h3>${ic(icn)}${t}<small>${go(v,'افتح')}</small></h3>${body}</section>`;
+  const panel=(t,links,body)=>`<section class="panel s12" style="margin-top:16px"><h3>${t}<small>${links}</small></h3>${body}</section>`;
   const need=[];
   T.late.forEach(p=>need.push({c:'bad',k:'فات الإغلاق',t:p.title,why:'لم يُرسل العرض',col:'pipeline',id:p.id,w:10}));
   T.prep.filter(p=>{const n=closeIn(p);return n!=null&&n>=0&&n<=3&&readyPct(p)<100}).forEach(p=>need.push({c:'bad',k:'جاهزية',t:p.title,why:'الجاهزية '+readyDone(p)+' من '+readyItems(p).length+' · '+trkLine(p),col:'pipeline',id:p.id,w:9}));
+  CH.late.forEach(p=>need.push({c:'bad',k:'متابعة متأخرة',t:p.title,why:'موعد المتابعة '+fmtD(p.nextAt),col:'pipeline',id:p.id,w:8.6}));
   T.prep.filter(p=>!ownerTxt(p)).forEach(p=>need.push({c:'bad',k:'بلا موظف مسؤول',t:p.title,why:trkLine(p),col:'pipeline',id:p.id,w:8}));
-  T.awardPast.forEach(p=>need.push({c:'warn',k:'الترسية',t:p.title,why:'موعد الترسية '+fmtD(p.award)+' مضى بلا نتيجة',col:'pipeline',id:p.id,w:7}));
-  pjLate.forEach(p=>need.push({c:'bad',k:'مشروع متأخر',t:p.title,why:projHealth(p)[0],proj:1,id:p.id,w:7.5}));
-  pjRisk.forEach(p=>need.push({c:'warn',k:'تحت المراقبة',t:p.title,why:p.client||'',proj:1,id:p.id,w:6}));
-  C.unpriced.forEach(x=>need.push({c:'bad',k:'بلا قيمة عقد',t:x.p.title,why:'مصروفات '+M(x.f.total),proj:1,id:x.p.id,w:6.5}));
-  C.low.forEach(x=>need.push({c:'warn',k:'هامش منخفض',t:x.p.title,why:'هامش '+Math.round(x.f.pct)+'% والقاعدة '+P.margin+'%',proj:1,id:x.p.id,w:5.5}));
-  T.openRadar.filter(r=>dTo(r.due)<=5&&scoreRadar(r).pct>=70).forEach(r=>need.push({c:'warn',k:'منافسة قوية',t:r.title,why:'تُغلق '+dueInfo(r.due).t+' · بلا قرار',col:'radar',id:r.ref,w:5}));
+  T.awardPast.forEach(p=>need.push({c:'warn',k:'الترسية',t:p.title,why:'موعد الترسية '+fmtD(p.award)+' مضى بلا نتيجة',col:'pipeline',id:p.id,w:7.8}));
+  T.openRadar.filter(r=>dTo(r.due)<=5&&scoreRadar(r).pct>=70).forEach(r=>need.push({c:'warn',k:'منافسة قوية',t:r.title,why:'تُغلق '+dueInfo(r.due).t+' · بلا قرار',col:'radar',id:r.ref,w:7.5}));
+  pjLate.forEach(p=>need.push({c:'bad',k:'مشروع متأخر',t:p.title,why:projHealth(p)[0],proj:1,id:p.id,w:6}));
+  C.unpriced.forEach(x=>need.push({c:'bad',k:'بلا قيمة عقد',t:x.p.title,why:'مصروفات '+M(x.f.total),proj:1,id:x.p.id,w:5.5}));
+  pjRisk.forEach(p=>need.push({c:'warn',k:'تحت المراقبة',t:p.title,why:p.client||'',proj:1,id:p.id,w:5}));
+  C.low.forEach(x=>need.push({c:'warn',k:'هامش منخفض',t:x.p.title,why:'هامش '+Math.round(x.f.pct)+'% والقاعدة '+P.margin+'%',proj:1,id:x.p.id,w:4.5}));
   need.sort((a,b)=>b.w-a.w);
   const ncard=x=>`<div class="acard ${x.c}"><span class="aico">${ic(x.c==='bad'?'alert':'clock')}</span><div class="abody"><span class="kind">${esc(x.k)}</span><button class="lt" ${x.proj?`data-act="open-project" data-id="${esc(x.id)}"`:`data-act="file" data-col="${x.col}" data-id="${esc(x.id)}"`}>${esc(x.t)}</button><span class="ls ${x.c}">${esc(x.why)}</span></div><span class="chev">${ic('left')}</span></div>`;
   const up=T.prep.map(p=>({d:deadlineOf(p),t:p.title,k:'إغلاق',a:`data-act="file" data-col="pipeline" data-id="${esc(p.id)}"`})).concat(
+    CH.wait.concat(CH.leads).filter(p=>p.nextAt).map(p=>({d:p.nextAt,t:p.title,k:'متابعة',a:`data-act="file" data-col="pipeline" data-id="${esc(p.id)}"`})),
     T.wait.filter(p=>p.award).map(p=>({d:p.award,t:p.title,k:'ترسية',a:`data-act="file" data-col="pipeline" data-id="${esc(p.id)}"`})),
     act.filter(p=>p.due).map(p=>({d:p.due,t:p.title,k:'تسليم',a:`data-act="open-project" data-id="${esc(p.id)}"`})),
-    BD_DEADLINES.map(d=>({d:d.d,t:d.t,k:'خطة 2027',a:`data-act="go" data-v="plan"`})),
-    P.review?[{d:P.review,t:'مراجعة خطة 2027',k:'خطة 2027',a:`data-act="go" data-v="plan"`}]:[]).filter(x=>x.d&&dTo(x.d)>=0&&dTo(x.d)<=45).sort((a,b)=>pd(a.d)-pd(b.d)).slice(0,12);
+    BD_DEADLINES.map(d=>({d:d.d,t:d.t,k:'خطة 2027',a:`data-act="go" data-v="plan"`}))).filter(x=>x.d&&dTo(x.d)>=0&&dTo(x.d)<=45).sort((a,b)=>pd(a.d)-pd(b.d)).slice(0,12);
   const tl=up.map(x=>{const di=dueInfo(x.d);return `<div class="ti ${di.c}"><span class="td">${esc(pd(x.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))} · ${esc(di.t)}</span><button class="lt" ${x.a}>${esc(x.t)}</button><span class="kind">${esc(x.k)}</span></div>`}).join('');
   return `<section class="hero cock"><div class="hero-main"><div class="eyebrow">${esc(todayEn())}</div><h1>${hr<12?'صباح الخير':'مساء الخير'}${nm?'، '+esc(nm):''}</h1></div></section>
-  ${need.length?`<section class="panel s12"><h3>${ic('alert')}يحتاج تدخّلك<small>${need.length}</small></h3><div class="acards">${need.slice(0,9).map(ncard).join('')}</div></section>`:''}
-  ${panel('check','التقديم','submit',quad([pbox('قيد الإعداد',T.prep.length,''),pbox('تقترب من الإغلاق',T.near.length+T.late.length,'خلال 3 أيام',T.near.length+T.late.length?'bad':''),pbox('بانتظار الترسية',T.wait.length,''),pbox('قُبلت · لم تُقبل',T.won.length+' · '+T.lost.length,'')]))}
-  ${panel('brief','المشاريع','projects',quad([pbox('جارية',act.length,''),pbox('تحت المراقبة',pjRisk.length,'',pjRisk.length?'warn':''),pbox('متأخرة',pjLate.length,'',pjLate.length?'bad':''),pbox('مكتملة',pjDone.length,'')]))}
-  ${panel('coins','المالية','money',quad([pbox('قيمة العقود (ريال)',C.rev?NFC.format(C.rev):'—',C.priced.length+' مسعّرة'),pbox('المصروفات (ريال)',NFC.format(C.cost),''),pbox('الهامش المرجح',C.mPct==null?'—':Math.round(C.mPct)+'%','القاعدة '+P.margin+'%',C.mPct==null?'':C.mPct<P.margin?'bad':'ok'),pbox('بلا قيمة عقد',C.unpriced.length,'',C.unpriced.length?'bad':'')]))}
-  ${panel('flag','الخطة 2027','plan',quad([pbox('موقَّع من الهدف',P.target?Math.round(C.signed/P.target*100)+'%':'—',NFC.format(C.signed||0)+' من '+NFC.format(P.target)),pbox('عروض مقدَّمة',T.sent.length+' / '+P.proposals,''),pbox('عقود سنوية',C.annual+' / '+(P.annualMin||2),''),pbox(qLabel(cq),NFC.format(qSigned),'من '+NFC.format(P.quarters[cq]||0))]))}
-  <section class="panel s12" style="margin-top:16px"><h3>${ic('cal')}مواعيد 45 يوماً<small>${up.length}</small></h3>${tl?`<div class="tl">${tl}</div>`:empty('cal','لا مواعيد','')}</section>`;
+  ${need.length?`<section class="panel s12"><h3>يحتاج تدخّلك<small>${need.length}</small></h3><div class="acards">${need.slice(0,8).map(ncard).join('')}</div></section>`:''}
+  ${panel('المبيعات',go('submit','التقديم'),quad([pbox('أُرسلت خلال 30 يوماً',sent30,''),pbox('قيد الإعداد',T.prep.length,T.near.length+T.late.length?(T.near.length+T.late.length)+' تقترب من الإغلاق':'',T.near.length+T.late.length?'bad':''),pbox('بانتظار الترسية',T.wait.length,''),pbox('نسبة القبول',rate==null?'—':rate+'%',T.won.length+' من '+(T.won.length+T.lost.length))]))}
+  ${panel('المتابعة',go('chase','المتابعة'),quad([pbox('متأخرة',CH.late.length,'',CH.late.length?'bad':''),pbox('خلال 7 أيام',CH.soon.length,''),pbox('بعد الإرسال',CH.wait.length,''),pbox('فرص بلا تواصل',CH.noContact.length,'من '+CH.leads.length,CH.noContact.length?'warn':'')]))}
+  ${panel('دوري',go('role','ما لي وما عليّ'),quad([pbox('عليّ',R.mine,''),pbox('لي',R.get,''),pbox('بانتظار الاعتماد',R.pending,'',R.pending?'warn':''),pbox('للقرار',R.decide,'')]))}
+  ${panel('المشاريع والمالية',go('projects','المشاريع')+' '+go('money','المالية'),quad([pbox('جارية',act.length,''),pbox('تحتاج متابعة',pjRisk.length+pjLate.length,'',pjLate.length?'bad':pjRisk.length?'warn':''),pbox('الهامش المرجح',C.mPct==null?'—':Math.round(C.mPct)+'%','القاعدة '+P.margin+'%',C.mPct==null?'':C.mPct<P.margin?'bad':'ok'),pbox('بلا قيمة عقد',C.unpriced.length,'',C.unpriced.length?'bad':'')]))}
+  ${panel('الخطة 2027',go('plan','الخطة')+' '+go('insight','التحليل'),quad([pbox('موقَّع من الهدف',P.target?Math.round(C.signed/P.target*100)+'%':'—',NFC.format(C.signed||0)+' من '+NFC.format(P.target)),pbox('عروض مقدَّمة',T.sent.length+' / '+P.proposals,''),pbox('عقود سنوية',C.annual+' / '+(P.annualMin||2),''),pbox(qLabel(cq),NFC.format(qSigned),'من '+NFC.format(P.quarters[cq]||0))]))}
+  <section class="panel s12" style="margin-top:16px"><h3>مواعيد 45 يوماً<small>${up.length}</small></h3>${tl?`<div class="tl">${tl}</div>`:empty('cal','لا مواعيد','')}</section>`;
 };
 VIEWS.plan=function(){
   if(!PMO())return VIEWS.follow();
@@ -2161,6 +2168,73 @@ VIEWS.plan=function(){
   <section class="panel s12" style="margin-top:16px"><h3>${ic('cal')}محطات الخطة<small>${BD_DEADLINES.length}</small></h3><div class="tl">${BD_DEADLINES.map(d=>{const di=dueInfo(d.d);return `<div class="ti ${di.c}"><span class="td">${esc(fmtD(d.d))} · ${esc(di.t)}</span><span class="lt">${esc(d.t)}</span></div>`}).join('')}</div></section>
   <p style="margin-top:16px">${sGo('grow','النمو','primary')}</p>`;
 };
+VIEWS.chase=function(){
+  if(!PMO())return VIEWS.follow();
+  const CH=chaseData(),F=UI.chFilter||(CH.wait.length?'sent':'leads');
+  const order=(a,b)=>(pd(a.nextAt)||9e15)-(pd(b.nextAt)||9e15);
+  const card=p=>{const n=p.nextAt?dTo(p.nextAt):null,cls=n!=null&&n<0?'bad':n!=null&&n<=2?'warn':'',sd=p.sentAt?-dTo(p.sentAt):null,nt=String(p.notes||''),tok=k=>((nt.match(new RegExp(k+':\\s*([^·]+)'))||[])[1]||'').trim(),w=isWait(p);
+    return `<div class="dcard click ${cls}" data-act="file" data-col="pipeline" data-id="${esc(p.id)}"><div class="dc-top"><span class="kind">${esc(p.agency||'')}</span>${w?pill('بانتظار الترسية','info'):pill(stageOf(p),'')}</div>
+      <button class="dc-t" data-act="file" data-col="pipeline" data-id="${esc(p.id)}">${esc(p.title)}</button>
+      <span class="dc-s">${w&&sd!=null?'أُرسل منذ '+nDays(Math.max(sd,1))+' · ':''}${p.lastContact?'آخر تواصل '+esc(fmtD(p.lastContact)):'لا تواصل بعد'}${p.channel?' · '+esc(p.channel):''}${p.contact?' · '+esc(p.contact):''}</span>
+      <span class="dc-s ${cls}">${p.nextAt?'المتابعة '+esc(dueInfo(p.nextAt).t):'بلا موعد متابعة'}</span>
+      ${!w&&(tok('الموعد')||tok('نبيع'))?`<span class="dc-s">${esc([tok('الموعد'),tok('نبيع')].filter(Boolean).join(' · '))}</span>`:''}
+      <div class="acts"><button class="btn xs primary" data-act="log-open" data-id="${esc(p.id)}">سجّل تواصلاً</button>${w?`<button class="btn xs ghost" data-act="stage-set" data-v="تعميد" data-id="${esc(p.id)}">تم القبول</button><button class="btn xs ghost" data-act="stage-set" data-v="ملغي" data-id="${esc(p.id)}">لم نقبل</button>`:`<button class="btn xs ghost" data-act="assign-open" data-col="pipeline" data-id="${esc(p.id)}">تقديم</button><button class="btn xs ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">استبعاد</button>`}</div></div>`};
+  const list=F==='leads'?CH.leads.slice().sort((a,b)=>order(a,b)||(scoreLead(b).pct-scoreLead(a).pct)):CH.wait.slice().sort(order);
+  const seg=`<div class="chips">${[['sent','بعد الإرسال',CH.wait.length],['leads','فرص النمو',CH.leads.length]].map(([k,t,c])=>`<button class="chip ${F===k?'on':''}" data-act="chfilt" data-v="${k}">${t} <b>${c}</b></button>`).join('')}</div>`;
+  return `<section class="quad">${pbox('متأخرة',CH.late.length,'',CH.late.length?'bad':'')}${pbox('خلال 7 أيام',CH.soon.length,'')}${pbox('بعد الإرسال',CH.wait.length,'')}${pbox('فرص بلا تواصل',CH.noContact.length,'من '+CH.leads.length,CH.noContact.length?'warn':'')}</section><div style="height:14px"></div>
+  ${seg}${list.length?`<div class="dcards">${list.map(card).join('')}</div>`:empty('clock',F==='leads'?'لا فرص نمو':'لا عروض بانتظار الرد','')}`;
+};
+const DEV_MAP=[['وقت ضيق','رصد المنافسات أبكر وقرار التقدم خلال يومين من النشر'],['يُغلق خلال يومين','رصد المنافسات أبكر وقرار التقدم خلال يومين من النشر'],['خارج الخدمات الأساسية','حصر الرادار في خدمات الشركة الأساسية'],['نطاق أثقل من الإنتاج','شريك تنفيذ جاهز للنطاقات الأثقل من الإنتاج'],['ضمان ابتدائي مطلوب','ترتيب الضمان البنكي مسبقاً'],['كراسة مكلفة','ميزانية شهرية لشراء الكراسات'],['خارج الخطة','مراجعة القطاعات المستهدفة في الخطة'],['مدة قصيرة','عقود سنوية بدل المشاريع القصيرة'],['قطاع تدريجي','أعمال سابقة ومراجع في القطاعات الجديدة'],['استُبعدت من الجهة نفسها','مراجعة سبب الاستبعاد السابق قبل التقدم للجهة'],['عميل جديد','ملف تعريفي ومراجع مختصرة للعملاء الجدد'],['بلا مدخل معروف','تحديد جهة اتصال قبل التقديم'],['الموعد غير متحقق','التحقق من موعد الفعالية قبل العرض'],['الموعد بلا تحقق','التحقق من موعد الفعالية قبل العرض'],['بلا أولوية','تحديد أولوية كل فرصة مع الشريك']];
+const devOf=l=>{const m=DEV_MAP.find(([k])=>String(l).startsWith(k));return m?m[1]:''};
+const tRow=(label,cnt,cls,sub)=>`<div class="scard"><div class="st"><b>${esc(label)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>${cnt!=null?pill(String(cnt),cls||''):''}</div>`;
+VIEWS.insight=function(){
+  if(!PMO())return VIEWS.follow();
+  const T=trk(),C=cockpit();
+  const ours=S.pipeline.filter(p=>p.sentAt||isWait(p)||isWon(p)||isLost(p)||isPrep(p));
+  const facOf=p=>{const r=radarOf(p);return r?scoreRadar(r):scoreLead(p)};
+  const tally=(items,pick)=>{const m={};items.forEach(it=>pick(it).forEach(l=>{m[l]=(m[l]||0)+1}));return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const useOurs=ours.length>0,base=useOurs?ours:T.openRadar,sc=x=>useOurs?facOf(x):scoreRadar(x);
+  const strong=tally(base,x=>swOf(sc(x)).s).slice(0,6),weak=tally(base,x=>swOf(sc(x)).w).slice(0,6);
+  const won=S.pipeline.filter(isWon),lost=S.pipeline.filter(isLost),declined=S.pipeline.filter(p=>stageOf(p)==='اعتذرنا');
+  const excl=S.radar.filter(r=>r.status==='out'&&r.decision&&!/^رادار:/.test(String(r.decision))&&!/^أُعيدت/.test(String(r.decision)));
+  const reasons=won.filter(p=>p.reason).map(p=>['قُبل',p.reason,p.title,'ok']).concat(lost.filter(p=>p.reason).map(p=>['لم يُقبل',p.reason,p.title,'bad']),declined.filter(p=>p.reason).map(p=>['اعتذرنا',p.reason,p.title,'']),excl.map(r=>['استبعاد',String(r.decision).split('·')[0].trim(),r.title,'warn']));
+  const dev=[];weak.forEach(([l,c])=>{const a=devOf(l);if(a&&!dev.some(d=>d[0]===a))dev.push([a,c])});
+  const wk=S.weak.filter(w=>w.status!=='closed');
+  const rate=won.length+lost.length?Math.round(won.length/(won.length+lost.length)*100):null;
+  const sec=(t,small,body)=>`<section class="panel s12" style="margin-top:16px"><h3>${t}<small>${small}</small></h3>${body}</section>`;
+  return `<section class="quad">${pbox('أُرسلت',T.sent.length,'')}${pbox('قُبلت',won.length,'',won.length?'ok':'')}${pbox('لم تُقبل',lost.length,'',lost.length?'bad':'')}${pbox('نسبة القبول',rate==null?'—':rate+'%','')}</section>
+  ${sec('نقاط القوة',useOurs?'من عروضنا':'من الرادار الحالي',strong.length?`<div class="scards">${strong.map(([l,c])=>tRow(l,c,'ok')).join('')}</div>`:empty('trend','لا بيانات بعد',''))}
+  ${sec('نقاط الضعف',useOurs?'من عروضنا':'من الرادار الحالي',weak.length?`<div class="scards">${weak.map(([l,c])=>tRow(l,c,'bad')).join('')}</div>`:empty('trend','لا بيانات بعد',''))}
+  ${sec('أين نطوّر',dev.length+wk.length,dev.length||wk.length?`<div class="scards">${dev.map(([a,c])=>tRow(a,c,'warn','من نقاط الضعف')).join('')}${wk.map(w=>tRow(String(w.title).replace(/^خطر:\s*/,''),null,'',w.fix||'')).join('')}</div>`:empty('trend','لا شيء بعد',''))}
+  ${sec('أسباب النتائج',reasons.length,reasons.length?`<div class="scards">${reasons.slice(0,12).map(([k,r,t,c])=>`<div class="scard"><div class="st"><b>${esc(r)}</b><span>${esc(t)}</span></div>${pill(k,c)}</div>`).join('')}</div>`:empty('gavel','تظهر بعد أول نتيجة أو استبعاد',''))}
+  <p style="margin-top:16px">${sGo('plan','الخطة','primary')} ${sGo('grow','النمو')}</p>`;
+};
+VIEWS.role=function(){
+  if(!FIN())return VIEWS.follow();
+  const pm=REAL_PMO(),approver=REAL_FIN()&&!REAL_PMO()&&!PREVIEW,R=roleStats();
+  const L=pm?{'عليّ':'عليّ','لي':'لي','للقرار':'للقرار'}:{'عليّ':'على مدير المشاريع','لي':'لمدير المشاريع','للقرار':'للقرار'};
+  const row=r=>`<div class="scard"><div class="st"><b>${esc(r.title)}</b>${r.approval||r.note?`<span>${esc([r.note,r.approval&&!/^رأي الشركاء/.test(r.approval)?'اعتمده '+r.approval:''].filter(Boolean).join(' · '))}</span>`:''}</div>${pill(r.status,r.status==='معتمد'?'ok':r.status==='للقرار'?'info':'warn')}${approver&&r.status==='مقترح'?`<button class="btn xs primary" data-act="role-ok" data-id="${esc(r.id)}">اعتماد</button>`:''}${approver&&r.status==='للقرار'?`<button class="btn xs primary" data-act="role-decide" data-id="${esc(r.id)}">قرار</button>`:''}</div>`;
+  const grp=k=>{const arr=S.roles.filter(r=>r.kind===k);return arr.length?`<section class="panel s12" style="margin-top:16px"><h3>${L[k]}<small>${arr.length}</small></h3><div class="scards">${arr.map(row).join('')}</div></section>`:''};
+  return `<section class="three">${pbox('معتمد',R.approved,'',R.approved?'ok':'')}${pbox('بانتظار الاعتماد',R.pending,'',R.pending?'warn':'')}${pbox('للقرار',R.decide,'')}</section>
+  <p style="margin:14px 0 0">${pm&&!PREVIEW?`<button class="btn primary" data-act="role-add">${ic('plus')}إضافة بند</button>`:''}${approver&&R.pending?`<button class="btn primary" data-act="role-okall">اعتماد الكل</button>`:''}</p>
+  ${['عليّ','لي','للقرار'].map(grp).join('')||empty('users','لا بنود بعد','')}`;
+};
+const RL_SHEET='الأدوار والمسؤوليات';
+function openRoleAdd(){if(!PMO())return;MODAL={col:'__role'};openModal(`<div class="sheet-h"><div><div class="eyebrow">دوري</div><h2>إضافة بند</h2></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
+  <form class="sheet-b" novalidate><div class="form"><div class="f"><label class="fl" for="rlK">النوع</label><select id="rlK"><option>عليّ</option><option>لي</option><option>للقرار</option></select></div><div class="f full"><label class="fl" for="rlT">البند</label><input id="rlT" type="text" maxlength="200"></div></div><p class="err" id="rlErr" hidden></p></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="role-add-save">إضافة</button></div></div>`,true)}
+function roleAddSave(){if(!PMO())return;const k=($('#rlK')||{}).value||'عليّ',t=(($('#rlT')||{}).value||'').trim(),err=$('#rlErr');
+  if(!t){if(err){err.textContent='اكتب البند';err.hidden=false}return}if(S.roles.some(r=>r.title===t)){if(err){err.textContent='البند موجود';err.hidden=false}return}
+  const st=k==='للقرار'?'للقرار':'مقترح';bdPost({kind:'rows',sheet:RL_SHEET,key:'البند',force:true,rows:[{'البند':t,'النوع':k,'الحالة':st}]},()=>bdPending('roles',x=>x.title===t,{},{id:'tmp-'+Date.now(),title:t,kind:k,status:st,approval:'',note:''}))}
+function roleApprove(id){if(!(REAL_FIN()&&!REAL_PMO()))return;const r=S.roles.find(x=>x.id===id);if(!r)return;
+  bdPost({kind:'rows',sheet:RL_SHEET,key:'البند',force:true,rows:[{'البند':r.title,'الحالة':'معتمد'}]},()=>bdPending('roles',x=>x.id===id,{status:'معتمد',approval:bdBy()+' · '+bdStamp()}))}
+function roleApproveAll(){if(!(REAL_FIN()&&!REAL_PMO()))return;const arr=S.roles.filter(r=>r.status==='مقترح');if(!arr.length)return;
+  bdPost({kind:'rows',sheet:RL_SHEET,key:'البند',force:true,rows:arr.map(r=>({'البند':r.title,'الحالة':'معتمد'}))},()=>arr.forEach(r=>bdPending('roles',x=>x.id===r.id,{status:'معتمد',approval:bdBy()+' · '+bdStamp()})))}
+function openRoleDecide(id){if(!(REAL_FIN()&&!REAL_PMO()))return;const r=S.roles.find(x=>x.id===id);if(!r)return;MODAL={col:'__roled',id};openModal(`<div class="sheet-h"><div><div class="eyebrow">قرار</div><h2>${esc(r.title)}</h2></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
+  <form class="sheet-b" novalidate><input type="hidden" id="rdId" value="${esc(r.id)}"><div class="form"><div class="f full"><label class="fl" for="rdT">القرار *</label><textarea id="rdT" rows="3" maxlength="300"></textarea></div></div><p class="err" id="rdErr" hidden></p></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="role-decide-save">حفظ</button></div></div>`,true)}
+function roleDecideSave(){const r=S.roles.find(x=>x.id===($('#rdId')||{}).value);if(!r)return;const t=(($('#rdT')||{}).value||'').trim(),err=$('#rdErr');if(!t){if(err){err.textContent='اكتب القرار';err.hidden=false}return}
+  bdPost({kind:'rows',sheet:RL_SHEET,key:'البند',force:true,rows:[{'البند':r.title,'الحالة':'معتمد','ملاحظة':t}]},()=>bdPending('roles',x=>x.id===r.id,{status:'معتمد',note:t,approval:bdBy()+' · '+bdStamp()}))}
 VIEWS.follow=function(){
   if(PMO())return VIEWS.pmo();
   const T=trk(),fin=FIN(),hr=new Date().getHours(),nm=AUTH.user?String(AUTH.user.name).split(' ')[0]:'',P=bdPlan();
@@ -2177,7 +2251,8 @@ VIEWS.follow=function(){
   const tl=up.map(x=>{const di=dueInfo(x.d);return `<div class="ti ${di.c}"><span class="td">${esc(pd(x.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))} · ${esc(di.t)}</span><button class="lt" data-act="file" data-col="${x.col}" data-id="${esc(x.id)}">${esc(x.t)}</button><span class="kind">${esc(x.k)}</span></div>`}).join('');
   const track=T.prep.concat(T.wait),an=S.pipeline.filter(p=>/سنوي/.test(String(p.ctype||''))&&isWon(p)).length,amin=P.annualMin||2;
   const bar=(l,a,t)=>{const w=t?Math.min(100,a/t*100):0;return `<div class="hrow"><span class="hl">${l}<small>${a} من ${t}</small></span><span class="hb"><i style="width:${w.toFixed(0)}%${w>=100?';background:var(--ok)':''}"></i></span><span class="num">${Math.round(w)}%</span></div>`};
-  return hero+six+`
+  const RS=roleStats(),roleLink=S.roles.length?`<section class="panel s12"><h3>دور مدير المشاريع<small>${RS.pending+RS.decide?(RS.pending+RS.decide)+' بانتظاركم':''}</small></h3><div class="scards"><div class="scard"><div class="st"><button class="dc-t" data-act="go" data-v="role">ما له وما عليه</button><span>${RS.approved} معتمد · ${RS.pending} مقترح · ${RS.decide} للقرار</span></div>${RS.pending+RS.decide?pill('بانتظار الاعتماد','warn'):pill('معتمد','ok')}</div></div></section>`:'';
+  return hero+six+roleLink+`
   <section class="panel s12"><h3>${ic('trend')}التتبع<small>${track.length}</small></h3>${track.length?`<div class="dcards">${track.map(trkCard).join('')}</div>`:empty('trend','لا عروض قيد الإعداد أو الانتظار','')}</section>
   ${alerts.length?`<section class="panel s12" style="margin-top:16px"><h3>${ic('alert')}تنبيهات<small>${alerts.length}</small></h3><div class="acards">${alerts.slice(0,8).map(acard).join('')}</div></section>`:''}
   <section class="panel s12" style="margin-top:16px"><h3>${ic('cal')}مواعيد<small>${up.length}</small></h3>${tl?`<div class="tl">${tl}</div>`:empty('cal','لا مواعيد خلال 30 يوماً','')}</section>
@@ -2797,6 +2872,13 @@ document.addEventListener('click',async e=>{
     case 'ready':readyToggle(id,el.dataset.v);break;
     case 'pj-status':pjStatus(id,el.dataset.v);break;
     case 'sbfilt':UI.sbFilter=el.dataset.v;saveUI();render();break;
+    case 'chfilt':UI.chFilter=el.dataset.v;saveUI();render();break;
+    case 'role-add':openRoleAdd();break;
+    case 'role-add-save':roleAddSave();break;
+    case 'role-ok':roleApprove(id);break;
+    case 'role-okall':roleApproveAll();break;
+    case 'role-decide':openRoleDecide(id);break;
+    case 'role-decide-save':roleDecideSave();break;
     case 'log-open':if(FIN())openLog(id);break;
     case 'log-save':if(FIN())saleLogSave();break;
     case 'stage-next':{if(!FIN())break;const p=S.pipeline.find(x=>x.id===id);if(p&&nextStage(p))saleStage(p.title,nextStage(p));break}
