@@ -2162,7 +2162,7 @@ VIEWS.pmo=function(){
   ${need.length?`<section class="panel s12"><h3>يحتاج تدخّلك<small>${need.length}</small></h3><div class="acards">${need.slice(0,8).map(ncard).join('')}</div></section>`:''}
   ${panel('المبيعات',go('submit','التقديم'),quad([pbox('أُرسلت خلال 30 يوماً',sent30,''),pbox('قيد الإعداد',T.prep.length,T.near.length+T.late.length?(T.near.length+T.late.length)+' تقترب من الإغلاق':'',T.near.length+T.late.length?'bad':''),pbox('بانتظار الترسية',T.wait.length,''),pbox('نسبة القبول',rate==null?'—':rate+'%',T.won.length+' من '+(T.won.length+T.lost.length))]))}
   ${panel('المتابعة',go('chase','المتابعة'),quad([pbox('متأخرة',CH.late.length,'',CH.late.length?'bad':''),pbox('خلال 7 أيام',CH.soon.length,''),pbox('بعد الإرسال',CH.wait.length,''),pbox('فرص بلا تواصل',CH.noContact.length,'من '+CH.leads.length,CH.noContact.length?'warn':'')]))}
-  ${panel('دوري',go('role','ما لي وما عليّ'),quad([pbox('عليّ',R.mine,''),pbox('لي',R.get,''),pbox('بانتظار الاعتماد',R.pending,'',R.pending?'warn':''),pbox('للقرار',R.decide,'')]))}
+  ${panel('دوري',go('role','مهامي والدعم'),quad([pbox('مهامي',R.mine,''),pbox('الدعم',R.get,''),pbox('بانتظار الاعتماد',R.pending,'',R.pending?'warn':''),pbox('للقرار',R.decide,'')]))}
   ${panel('المشاريع والمالية',go('projects','المشاريع')+' '+go('money','المالية'),quad([pbox('جارية',act.length,''),pbox('تحتاج متابعة',pjRisk.length+pjLate.length,'',pjLate.length?'bad':pjRisk.length?'warn':''),pbox('الهامش المرجح',C.mPct==null?'—':Math.round(C.mPct)+'%','القاعدة '+P.margin+'%',C.mPct==null?'':C.mPct<P.margin?'bad':'ok'),pbox('بلا قيمة عقد',C.unpriced.length,'',C.unpriced.length?'bad':'')]))}
   ${panel('الخطة 2027',go('plan','الخطة')+' '+go('insight','التحليل'),quad([pbox('موقَّع من الهدف',P.target?Math.round(C.signed/P.target*100)+'%':'—',NFC.format(C.signed||0)+' من '+NFC.format(P.target)),pbox('عروض مقدَّمة',T.sent.length+' / '+P.proposals,''),pbox('عقود سنوية',C.annual+' / '+(P.annualMin||2),''),pbox(qLabel(cq),NFC.format(qSigned),'من '+NFC.format(P.quarters[cq]||0))]))}
   <section class="panel s12" style="margin-top:16px"><h3>مواعيد 45 يوماً<small>${up.length}</small></h3>${tl?`<div class="tl">${tl}</div>`:empty('cal','لا مواعيد','')}</section>`;
@@ -2237,7 +2237,7 @@ VIEWS.insight=function(){
 VIEWS.role=function(){
   if(!FIN())return VIEWS.follow();
   const pm=REAL_PMO(),approver=REAL_FIN()&&!REAL_PMO()&&!PREVIEW,R=roleStats();
-  const L=pm?{'عليّ':'عليّ','لي':'لي','للقرار':'للقرار'}:{'عليّ':'على مدير المشاريع','لي':'لمدير المشاريع','للقرار':'للقرار'};
+  const L=pm?{'عليّ':'مهامي','لي':'الدعم','للقرار':'للقرار'}:{'عليّ':'مهام مدير المشاريع','لي':'الدعم','للقرار':'للقرار'};
   const row=r=>`<div class="scard"><div class="st"><b>${esc(r.title)}</b>${r.cad||r.note?`<span>${esc([r.cad,r.note].filter(Boolean).join(' · '))}</span>`:''}</div>${pill(r.status,r.status==='معتمد'?'ok':r.status==='للقرار'?'info':'warn')}${approver&&r.status==='مقترح'?`<button class="btn xs primary" data-act="role-ok" data-id="${esc(r.id)}">اعتماد</button>`:''}${approver&&r.status==='للقرار'?`<button class="btn xs primary" data-act="role-decide" data-id="${esc(r.id)}">قرار</button>`:''}</div>`;
   const grp=k=>{const arr=S.roles.filter(r=>r.kind===k);return arr.length?`<section class="panel s12" style="margin-top:16px"><h3>${L[k]}<small>${arr.length}</small></h3><div class="scards">${arr.map(row).join('')}</div></section>`:''};
   return `<p style="margin:0">${pm&&!PREVIEW?`<button class="btn ghost" data-act="role-add">${ic('plus')}إضافة بند</button> `:''}${approver&&R.pending?`<button class="btn primary" data-act="role-okall">اعتماد الكل</button> `:''}${pm?sGo('brief','ملخص للعرض','primary'):''}</p>
@@ -2245,7 +2245,7 @@ VIEWS.role=function(){
 };
 function briefHtml(){const D=swotData(),R=S.roles||[],today=new Date().toLocaleDateString('ar-SA-u-nu-latn-ca-gregory',{day:'numeric',month:'long',year:'numeric'});
   const cell=(t,items)=>`<div class="bx"><h4>${t}</h4><ul>${(items.length?items:['—']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
-  const tbl=k=>{const arr=R.filter(r=>r.kind===k);return arr.length?`<table><thead><tr><th>${k==='عليّ'?'عليّ':k==='لي'?'لي':'للقرار'}</th><th>التكرار</th><th>الحالة</th></tr></thead><tbody>${arr.map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.cad||'')}</td><td>${esc(r.status)}</td></tr>`).join('')}</tbody></table>`:''};
+  const tbl=k=>{const arr=R.filter(r=>r.kind===k);return arr.length?`<table><thead><tr><th>${k==='عليّ'?'مهامي':k==='لي'?'الدعم':'للقرار'}</th><th>التكرار</th><th>الحالة</th></tr></thead><tbody>${arr.map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.cad||'')}</td><td>${esc(r.status)}</td></tr>`).join('')}</tbody></table>`:''};
   return `<section class="brief-p"><header><b>التحليل · المبيعات</b><span>${esc(today)}</span></header>
     <div class="nums">${D.nums.map(([l,v])=>`<div><span>${l}</span><b>${esc(String(v))}</b></div>`).join('')}</div>
     <div class="mx2">${cell('القوة',D.S4)}${cell('الضعف',D.W4)}${cell('الفرص',D.O4)}${cell('المخاطر',D.R4)}</div>
@@ -2258,7 +2258,7 @@ function printBrief(){let b=$('#brief');if(!b){b=document.createElement('div');b
 
 const RL_SHEET='الأدوار والمسؤوليات';
 function openRoleAdd(){if(!PMO())return;MODAL={col:'__role'};openModal(`<div class="sheet-h"><div><div class="eyebrow">دوري</div><h2>إضافة بند</h2></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" novalidate><div class="form"><div class="f"><label class="fl" for="rlK">النوع</label><select id="rlK"><option>عليّ</option><option>لي</option><option>للقرار</option></select></div><div class="f full"><label class="fl" for="rlT">البند</label><input id="rlT" type="text" maxlength="200"></div></div><p class="err" id="rlErr" hidden></p></form>
+  <form class="sheet-b" novalidate><div class="form"><div class="f"><label class="fl" for="rlK">النوع</label><select id="rlK"><option value="عليّ">مهامي</option><option value="لي">الدعم</option><option value="للقرار">للقرار</option></select></div><div class="f full"><label class="fl" for="rlT">البند</label><input id="rlT" type="text" maxlength="200"></div></div><p class="err" id="rlErr" hidden></p></form>
   <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="role-add-save">إضافة</button></div></div>`,true)}
 function roleAddSave(){if(!PMO())return;const k=($('#rlK')||{}).value||'عليّ',t=(($('#rlT')||{}).value||'').trim(),err=$('#rlErr');
   if(!t){if(err){err.textContent='اكتب البند';err.hidden=false}return}if(S.roles.some(r=>r.title===t)){if(err){err.textContent='البند موجود';err.hidden=false}return}
@@ -2288,7 +2288,7 @@ VIEWS.follow=function(){
   const tl=up.map(x=>{const di=dueInfo(x.d);return `<div class="ti ${di.c}"><span class="td">${esc(pd(x.d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))} · ${esc(di.t)}</span><button class="lt" data-act="file" data-col="${x.col}" data-id="${esc(x.id)}">${esc(x.t)}</button><span class="kind">${esc(x.k)}</span></div>`}).join('');
   const track=T.prep.concat(T.wait),an=S.pipeline.filter(p=>/سنوي/.test(String(p.ctype||''))&&isWon(p)).length,amin=P.annualMin||2;
   const bar=(l,a,t)=>{const w=t?Math.min(100,a/t*100):0;return `<div class="hrow"><span class="hl">${l}<small>${a} من ${t}</small></span><span class="hb"><i style="width:${w.toFixed(0)}%${w>=100?';background:var(--ok)':''}"></i></span><span class="num">${Math.round(w)}%</span></div>`};
-  const RS=roleStats(),roleLink=S.roles.length?`<section class="panel s12"><h3>دور مدير المشاريع<small>${RS.pending+RS.decide?(RS.pending+RS.decide)+' بانتظاركم':''}</small></h3><div class="scards"><div class="scard"><div class="st"><button class="dc-t" data-act="go" data-v="role">ما له وما عليه</button><span>${RS.approved} معتمد · ${RS.pending} مقترح · ${RS.decide} للقرار</span></div>${RS.pending+RS.decide?pill('بانتظار الاعتماد','warn'):pill('معتمد','ok')}</div></div></section>`:'';
+  const RS=roleStats(),roleLink=S.roles.length?`<section class="panel s12"><h3>دور مدير المشاريع<small>${RS.pending+RS.decide?(RS.pending+RS.decide)+' بانتظاركم':''}</small></h3><div class="scards"><div class="scard"><div class="st"><button class="dc-t" data-act="go" data-v="role">المهام والدعم</button><span>${RS.approved} معتمد · ${RS.pending} مقترح · ${RS.decide} للقرار</span></div>${RS.pending+RS.decide?pill('بانتظار الاعتماد','warn'):pill('معتمد','ok')}</div></div></section>`:'';
   return hero+six+roleLink+`
   <section class="panel s12"><h3>${ic('trend')}التتبع<small>${track.length}</small></h3>${track.length?`<div class="dcards">${track.map(trkCard).join('')}</div>`:empty('trend','لا عروض قيد الإعداد أو الانتظار','')}</section>
   ${alerts.length?`<section class="panel s12" style="margin-top:16px"><h3>${ic('alert')}تنبيهات<small>${alerts.length}</small></h3><div class="acards">${alerts.slice(0,8).map(acard).join('')}</div></section>`:''}
