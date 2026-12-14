@@ -2251,8 +2251,7 @@ function briefHtml(){const D=swotData(),R=S.roles||[],today=new Date().toLocaleD
     <div class="mx2">${cell('القوة',D.S4)}${cell('الضعف',D.W4)}${cell('الفرص',D.O4)}${cell('المخاطر',D.R4)}</div>
     <h3>مقترحات للمعالجة</h3><ol>${D.fixes.map(([t,k])=>`<li>${esc(t)} <i>${k}</i></li>`).join('')}</ol></section>
   <section class="brief-p"><header><b>دوري مع الشركاء</b><span>${esc(AUTH.user?AUTH.user.name:'')} · مدير المشاريع</span></header>
-    ${tbl('عليّ')}${tbl('لي')}${tbl('للقرار')}
-    <div class="sig"><span>اعتماد الشريك: ________________</span><span>التاريخ: ____________</span></div></section>`}
+    ${tbl('عليّ')}${tbl('لي')}${tbl('للقرار')}</section>`}
 function printBrief(){let b=$('#brief');if(!b){b=document.createElement('div');b.id='brief';document.body.appendChild(b)}b.innerHTML=briefHtml();document.body.classList.add('printing');
   const done=()=>{document.body.classList.remove('printing');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(()=>window.print(),60)}
 
