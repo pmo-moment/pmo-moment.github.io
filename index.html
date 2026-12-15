@@ -1985,84 +1985,62 @@ const isOpenSale=p=>!['مغلق','ملغي','اعتذرنا'].includes(stageOf(p
 const pmoExtra=r=>PMO()&&r&&r.pmoNote?`<p class="fnote">${esc(r.pmoNote)}</p>`:'';
 const pmoOfferBtn=x=>{if(!PMO())return '';const o=offerFor(x);return o?`<a class="btn ghost" href="${esc(safeUrl(o.link))}" target="_blank" rel="noopener noreferrer">${ic('brief')}العرض الجاهز</a>`:''};
 const sentBy=p=>((String(p.approval||'').match(/^أُرسل · ([^·]+)/)||[])[1]||'').trim();
-const PREP_L={'عند معين':['عند معين: إعداد العرض الفني','info'],'مراجعة الموظف':['مراجعة الشكل والمحتوى','warn'],'بانتظار المراجعة':['بانتظار مراجعة الشريك','warn'],'أُعيد للموظف':['أُعيد للموظف','bad'],'جاهز للتقديم':['جاهز للتقديم','ok'],'قُدّم':['قُدّم','ok']};
+const PREP_L={'عند معين':['عند معين: إعداد العرض الفني','info'],'مراجعة أنهار':['مراجعة مدير المشاريع واعتماده','warn'],'مراجعة الموظف':['مراجعة الموظف وتدقيقه','warn'],'بانتظار المراجعة':['عند الشريك للتقديم','warn'],'أُعيد للموظف':['أُعيد بملاحظات','bad'],'جاهز للتقديم':['جاهز للتقديم','ok'],'قُدّم':['قُدّم','ok']};
 const isPartnerName=nm=>{const u=S.users.find(x=>x.name===nm);return !!(u&&u.role==='شريك')};
 const rejectedByTeam=p=>{if(stageOf(p)!=='اعتذرنا')return false;const m=String(p.approval||'').match(/^اعتذرنا · ([^·]+) ·/);return !!(m&&!isPartnerName(m[1].trim()))};
 const rejecterOf=p=>((String(p.approval||'').match(/^اعتذرنا · ([^·]+) ·/)||[])[1]||'').trim();
 const meName=()=>AUTH.user?AUTH.user.name:'';
 const assignerOf=p=>((String(p.approval||'').match(/^تقديم · [^·]+ · ([^·]+) ·/)||[])[1]||'').trim();
-const holderOf=p=>!isPrep(p)?'':p.prep==='بانتظار المراجعة'?(assignerOf(p)||'الشريك'):p.prep==='جاهز للتقديم'?(p.submitter||ownerTxt(p)):p.prep==='عند معين'?'معين':ownerTxt(p);
+const holderOf=p=>!isPrep(p)?'':p.prep==='بانتظار المراجعة'?(assignerOf(p)||'الشريك'):p.prep==='عند معين'?'معين':ownerTxt(p);
 const isMine=p=>!!meName()&&ownerTxt(p)===meName();
-const canPrep=p=>isPrep(p)&&isMine(p)&&['','أُعيد للموظف','مراجعة الموظف'].includes(p.prep)&&!(REAL_PMO()&&!PREVIEW&&p.prep==='');
-const canSuit=p=>PMO()&&isPrep(p)&&isMine(p)&&p.prep==='';
-const canMueen=p=>isPrep(p)&&isMine(p)&&p.prep==='عند معين';
-const canWithdraw=p=>FIN()&&!PMO()&&isPrep(p)&&!!ownerTxt(p)&&!isMine(p);
-const canReopen=p=>FIN()&&rejectedByTeam(p);
-const canSubmit=p=>isPrep(p)&&p.prep==='جاهز للتقديم'&&(FIN()||p.submitter===meName());
-const canReview=p=>FIN()&&isPrep(p)&&p.prep==='بانتظار المراجعة'&&!isMine(p);
-const canRecall=p=>isPrep(p)&&isMine(p)&&(p.prep==='بانتظار المراجعة'||p.prep==='جاهز للتقديم');
-const RECALL_R=['تعديل','مراجعة','لم يتم إرفاق العرض'];
-const rowAct=p=>canSuit(p)?{a:'suit-open',l:'فحص الملاءمة'}:canMueen(p)?{a:'mueen-open',l:'العرض جاهز → الموظف'}:canPrep(p)?{a:'prep-open',l:p.prep==='أُعيد للموظف'?'تعديل العرض':'تم تجهيز العرض'}:canReview(p)?{a:'review-open',l:'مراجعة العرض'}:canSubmit(p)?{a:'submit-open',l:'تم التقديم'}:canReopen(p)?{a:'reopen-open',l:'رد وإعادة'}:canRecall(p)?{a:'recall-open',l:'استعادة العرض',g:1}:canWithdraw(p)?{a:'withdraw-open',l:'سحب',g:1}:null;
-const prepActs=p=>{const a=rowAct(p);let h=a?`<button class="btn ${a.g?'ghost':'primary'}" data-act="${a.a}" data-id="${esc(p.id)}">${a.g?'':ic('check')}${a.l}</button>`:'';if(canWithdraw(p)&&a&&a.a!=='withdraw-open')h+=`<button class="btn ghost" data-act="withdraw-open" data-id="${esc(p.id)}">سحب</button>`;if(PMO()&&isMine(p)&&isPrep(p)&&p.prep!=='')h+=`<button class="btn ghost" data-act="assign-open" data-col="pipeline" data-id="${esc(p.id)}">تفويض</button>`;return h};
-const prepLine=p=>{const L=PREP_L[p.prep];if(rejectedByTeam(p))return 'رفضها '+rejecterOf(p)+(p.reason?' · '+p.reason:'');if(FIN())return holderOf(p)?'عند '+holderOf(p)+(L&&p.prep!=='قُدّم'?' · '+L[0]:''):'بلا موظف مسؤول';const by=assignerOf(p);return [by?'أسندها '+by:'',L?L[0]+(p.prep==='جاهز للتقديم'&&p.submitter?' · يقدّمه '+p.submitter:''):''].filter(Boolean).join(' · ')};
+const staffNames=()=>S.users.filter(u=>u.role==='موظف'&&u.status!=='موقوف').map(u=>u.name);
+const defStaff=()=>staffNames().find(x=>/الحميدي/.test(x))||staffNames()[0]||'';
+const canAsk=p=>PMO()&&isPrep(p)&&isMine(p)&&p.prep==='';
+const canApprove=p=>PMO()&&isPrep(p)&&isMine(p)&&(p.prep==='مراجعة أنهار'||p.prep==='أُعيد للموظف');
+const canSend=p=>!FIN()&&isPrep(p)&&isMine(p)&&['مراجعة الموظف','أُعيد للموظف',''].includes(p.prep);
+const canReview=p=>FIN()&&!PMO()&&isPrep(p)&&p.prep==='بانتظار المراجعة';
+const canReopen=p=>FIN()&&!PMO()&&rejectedByTeam(p);
+const canSubmit=p=>FIN()&&isPrep(p)&&p.prep==='بانتظار المراجعة';
+const rowAct=p=>canAsk(p)?{a:'ask-open',l:'اطلب من معين'}:canApprove(p)?{a:'approve-open',l:'اعتماد → عبدالله'}:canSend(p)?{a:'prep-open',l:'إرسال للشريك'}:canReview(p)?{a:'review-open',l:'مراجعة وتقديم'}:canReopen(p)?{a:'reopen-open',l:'رد وإعادة'}:null;
+const prepActs=p=>{const a=rowAct(p);return a?`<button class="btn primary" data-act="${a.a}" data-id="${esc(p.id)}">${ic('check')}${a.l}</button>`:''};
+const prepLine=p=>{const L=PREP_L[p.prep];if(rejectedByTeam(p))return 'رفضها '+rejecterOf(p)+(p.reason?' · '+p.reason:'');if(FIN())return holderOf(p)?'عند '+holderOf(p)+(L&&p.prep!=='قُدّم'?' · '+L[0]:''):'بلا موظف مسؤول';const by=assignerOf(p);return [by?'أسندها '+by:'',L?L[0]:''].filter(Boolean).join(' · ')};
 const blinkDot=t=>`<span class="blink" role="img" aria-label="${esc(t)}" title="${esc(t)}"></span>`;
 const attHtml=p=>(p.atts||[]).length?`<div class="hlist" style="margin-top:12px">${p.atts.map(a=>`<div class="hl-row act"><span class="aico2">${ic('brief')}</span><span class="hl-b"><b>${esc(a.name)}</b><span>${[a.by,a.at?fmtD(a.at):''].filter(Boolean).map(esc).join(' · ')}</span></span><button class="btn xs ghost" data-act="att-open" data-id="${esc(a.id)}">فتح</button>${PMO()?`<a class="btn xs ghost" href="https://drive.google.com/file/d/${esc(a.id)}/view" target="_blank" rel="noopener noreferrer">Drive</a>`:''}</div>`).join('')}</div>`:'';
 const prepHtml=p=>{const L=PREP_L[p.prep];if(!L&&!(p.atts||[]).length)return '';return `${L&&isPrep(p)?`<p class="muted sm" style="margin:10px 0 0">${pill(L[0],L[1])} <span>عند ${esc(holderOf(p))}</span></p>`:''}${p.review?`<p class="fnote ${p.prep==='أُعيد للموظف'?'bad':''}">${esc(p.review)}</p>`:''}${attHtml(p)}`};
-const ATT_INLINE=['application/pdf','image/png','image/jpeg'],ATT_EXT=/\.(pdf|docx?|pptx?|xlsx?|png|jpe?g)$/i;
 const readB64=f=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(f)});
-function openPrep(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canPrep(p))return;MODAL={col:'__prep',id};
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">تجهيز العرض</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" id="prF0" novalidate><input type="hidden" id="prId" value="${esc(p.id)}">${p.prep==='أُعيد للموظف'&&p.review?`<p class="fnote bad" style="margin:0 0 12px">${esc(p.review)}</p>`:''}${attHtml(p)}<div class="form" style="margin-top:12px">
-    <div class="f full"><label class="fl" for="prF">المرفقات</label><input id="prF" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg"></div>
-    <div class="f full"><label class="fl" for="prN">ملاحظة للشريك</label><textarea id="prN" rows="2" maxlength="500"></textarea></div>
+const sheetHead=(k,p,sub)=>`<div class="sheet-h"><div><div class="eyebrow">${k}</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(sub||p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>`;
+const noteF=(id,lbl)=>`<div class="f full"><label class="fl" for="${id}">${lbl}</label><textarea id="${id}" rows="2" maxlength="500"></textarea></div>`;
+function openAsk(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canAsk(p))return;MODAL={col:'__ask',id};const r=radarOf(p);
+  openModal(sheetHead('اطلب من معين',p,[p.agency,assignerOf(p)?'أرسلها '+assignerOf(p):''].filter(Boolean).join(' · '))+`<form class="sheet-b" novalidate>${r?gaugeLiteX(r):''}${r&&r.read?`<p class="fnote">${esc(r.read)}</p>`:''}${r?pmoExtra(r):''}<div class="form" style="margin-top:12px">${noteF('akN','ملاحظة لمعين')}</div></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">غير مناسبة</button><button class="btn primary" data-act="ask-save" data-id="${esc(p.id)}">${ic('check')}اطلب من معين</button></div></div>`,true)}
+const gaugeLiteX=r=>{const sc=scoreRadar(r);return `<div class="fgauge">${ring(sc.pct,sc.l[1],1,sc.k)}<div><b>${sc.l[0]}</b>${swHtml(sc,6)}</div></div>`};
+function askSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#akN')||{}).value||'').trim();
+  bdPost({kind:'handoff',opportunity:p.title,state:'عند معين',note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'عند معين'}))}
+function openApprove(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canApprove(p))return;MODAL={col:'__approve',id};const st=staffNames(),def=defStaff();
+  openModal(sheetHead('مراجعة العرض واعتماده',p)+`<form class="sheet-b" novalidate>${p.review?`<p class="fnote bad" style="margin:0 0 12px">${esc(p.review)}</p>`:''}${attHtml(p)||'<p class="muted sm">لا مرفق بعد</p>'}<div class="form" style="margin-top:12px">${st.length>1?`<div class="f"><label class="fl" for="apO">يراجعه</label><select id="apO">${st.map(x=>`<option ${x===def?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`:''}${noteF('apN','ملاحظة')}</div><p class="err" id="apErr" hidden></p></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="approve-save" data-v="back" data-id="${esc(p.id)}">إعادة لمعين</button><button class="btn primary" data-act="approve-save" data-v="ok" data-id="${esc(p.id)}">${ic('check')}اعتماد → ${esc(def||'الموظف')}</button></div></div>`,true)}
+function approveSave(id,v){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#apN')||{}).value||'').trim(),owner=($('#apO')||{}).value||defStaff(),err=$('#apErr');
+  if(v==='back'){if(!note){if(err){err.textContent='اكتب ما يُعدَّل';err.hidden=false}return}bdPost({kind:'handoff',opportunity:p.title,state:'عند معين',note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'عند معين'}));return}
+  if(!(p.atts||[]).length){if(err){err.textContent='لا مرفق بعد';err.hidden=false}return}
+  bdPost({kind:'handoff',opportunity:p.title,state:'مراجعة الموظف',owner,note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'مراجعة الموظف',ownerName:owner}))}
+function openPrep(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canSend(p))return;MODAL={col:'__prep',id};
+  openModal(sheetHead('إرسال للشريك',p)+`<form class="sheet-b" id="prF0" novalidate><input type="hidden" id="prId" value="${esc(p.id)}">${p.prep==='أُعيد للموظف'&&p.review?`<p class="fnote bad" style="margin:0 0 12px">${esc(p.review)}</p>`:''}${attHtml(p)}<div class="form" style="margin-top:12px">
+    <div class="f full"><label class="fl" for="prF">${(p.atts||[]).length?'نسخة معدّلة (اختياري)':'المرفقات'}</label><input id="prF" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg"></div>${noteF('prN','ملاحظة للشريك')}
   </div><p class="err" id="prErr" hidden></p></form>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="prep-save" data-id="${esc(p.id)}">${ic('check')}تم تجهيز العرض</button></div></div>`,true)}
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="prep-save" data-id="${esc(p.id)}">${ic('check')}إرسال للشريك</button></div></div>`,true)}
 async function prepSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#prN')||{}).value||'').trim();
   const added=await uploadFiles(p,'prep-save');if(added===null)return;
   bdPost({kind:'prep-done',opportunity:p.title,note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'بانتظار المراجعة',atts:(p.atts||[]).concat(added)}))}
-function openReview(id){if(!FIN())return;const p=S.pipeline.find(x=>x.id===id);if(!p)return;MODAL={col:'__review',id};const names=[...new Set([bdBy()].concat(S.users.filter(u=>u.status!=='موقوف').map(u=>u.name)).filter(Boolean))];
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">مراجعة العرض</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}${ownerTxt(p)?' · '+esc(ownerTxt(p)):''}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" id="rvF" novalidate><input type="hidden" id="rvId" value="${esc(p.id)}">${attHtml(p)||`<p class="muted sm">لا مرفقات</p>`}<div class="form" style="margin-top:12px">
-    <div class="f full"><label class="fl" for="rvN">ملاحظات</label><textarea id="rvN" rows="3" maxlength="500"></textarea></div>
-    <div class="f"><label class="fl" for="rvS">من يقدّم</label><select id="rvS">${names.map(x=>`<option ${x===bdBy()?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
-  </div><p class="err" id="rvErr" hidden></p></form>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="review-save" data-v="return" data-id="${esc(p.id)}">إعادة للموظف</button><button class="btn primary" data-act="review-save" data-v="approve" data-id="${esc(p.id)}">${ic('check')}تم</button></div></div>`,true)}
-function reviewSave(id,action){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#rvN')||{}).value||'').trim(),sub=($('#rvS')||{}).value||bdBy(),err=$('#rvErr');
-  if(action==='return'&&!note){if(err){err.textContent='اكتب الملاحظة';err.hidden=false}return}
-  bdPost({kind:'review',opportunity:p.title,action,note,submitter:sub},()=>bdPending('pipeline',x=>x.id===p.id,action==='return'?{prep:'أُعيد للموظف',review:note+' · '+bdBy()}:{prep:'جاهز للتقديم',submitter:sub,review:'تم'+(note?' · '+note:'')+' · '+bdBy()}))}
-function openSubmit(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canSubmit(p))return;MODAL={col:'__submit',id};
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">تم التقديم</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <div class="sheet-b"><div class="kv"><div><span>آخر موعد</span><b>${esc(dueInfo(deadlineOf(p)).t)}</b></div><div><span>تاريخ التقديم</span><b>${esc(fmtD(isoToday()))}</b></div></div>${attHtml(p)}</div>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="submit-save" data-id="${esc(p.id)}">تأكيد</button></div></div>`,true)}
+function openReview(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canReview(p))return;MODAL={col:'__review',id};const pmo=(S.users.find(u=>u.role===PMO_ROLE)||{}).name,names=[...new Set([ownerTxt(p),pmo].concat(staffNames()).filter(Boolean))];
+  openModal(sheetHead('مراجعة وتقديم',p,[p.agency,'من '+ownerTxt(p)].filter(Boolean).join(' · '))+`<form class="sheet-b" id="rvF" novalidate>${attHtml(p)||'<p class="muted sm">لا مرفقات</p>'}<div class="kv" style="margin-top:12px"><div><span>آخر موعد</span><b>${esc(dueInfo(deadlineOf(p)).t)}</b></div></div><div class="form" style="margin-top:12px">${noteF('rvN','ملاحظات')}<div class="f"><label class="fl" for="rvT">إعادة إلى</label><select id="rvT">${names.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div></div><p class="err" id="rvErr" hidden></p></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="review-save" data-v="return" data-id="${esc(p.id)}">إعادة بملاحظات</button><button class="btn primary" data-act="submit-save" data-id="${esc(p.id)}">${ic('check')}تم التقديم</button></div></div>`,true)}
+function reviewSave(id,action){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#rvN')||{}).value||'').trim(),to=($('#rvT')||{}).value||ownerTxt(p),err=$('#rvErr');
+  if(!note){if(err){err.textContent='اكتب الملاحظة';err.hidden=false}return}
+  bdPost({kind:'review',opportunity:p.title,action:'return',note,to},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'أُعيد للموظف',ownerName:to,review:note+' · '+bdBy()}))}
 function submitSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;
   bdPost({kind:'submit',opportunity:p.title},()=>bdPending('pipeline',x=>x.id===p.id,{stage:'أُرسل',status:'sent',sentAt:isoToday(),prep:'قُدّم',approval:'أُرسل · '+bdBy()+' · '+fmtD(isoToday())}))}
-function openSuit(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canSuit(p))return;MODAL={col:'__suit',id};const r=radarOf(p);
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">فحص الملاءمة</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}${assignerOf(p)?' · أسندها '+esc(assignerOf(p)):''}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" novalidate>${r?gaugeLiteX(r):''}${r&&r.read?`<p class="fnote">${esc(r.read)}</p>`:''}${r?pmoExtra(r):''}<div class="form" style="margin-top:12px"><div class="f full"><label class="fl" for="suN">ملاحظة لمعين</label><textarea id="suN" rows="2" maxlength="500"></textarea></div></div></form>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">غير مناسبة</button><button class="btn ghost" data-act="assign-open" data-col="pipeline" data-id="${esc(p.id)}">تفويض</button><button class="btn primary" data-act="suit-ok" data-id="${esc(p.id)}">${ic('check')}مناسبة → معين</button></div></div>`,true)}
-const gaugeLiteX=r=>{const sc=scoreRadar(r);return `<div class="fgauge">${ring(sc.pct,sc.l[1],1,sc.k)}<div><b>${sc.l[0]}</b>${swHtml(sc,6)}</div></div>`};
-function suitOk(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#suN')||{}).value||'').trim();
-  bdPost({kind:'handoff',opportunity:p.title,state:'عند معين',note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'عند معين'}))}
-function openMueen(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canMueen(p))return;MODAL={col:'__mueen',id};const staff=S.users.filter(u=>u.role==='موظف'&&u.status!=='موقوف').map(u=>u.name),names=[...new Set(staff.concat(S.users.map(u=>u.name)).filter(Boolean))],def=staff.find(x=>/الحميدي/.test(x))||staff[0]||'';
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">العرض الفني جاهز</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" id="muF0" novalidate><input type="hidden" id="prId" value="${esc(p.id)}">${attHtml(p)}<div class="form" style="margin-top:12px">
-    <div class="f full"><label class="fl" for="prF">المرفقات</label><input id="prF" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg"></div>
-    <div class="f"><label class="fl" for="muO">يراجعه</label><select id="muO">${names.map(x=>`<option ${x===def?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
-    <div class="f full"><label class="fl" for="prN">ملاحظة</label><textarea id="prN" rows="2" maxlength="500"></textarea></div>
-  </div><p class="err" id="prErr" hidden></p></form>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="mueen-save" data-id="${esc(p.id)}">${ic('check')}تحويل للمراجعة</button></div></div>`,true)}
-async function mueenSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const owner=($('#muO')||{}).value||'',note=(($('#prN')||{}).value||'').trim();
-  const added=await uploadFiles(p,'mueen-save');if(added===null)return;
-  bdPost({kind:'handoff',opportunity:p.title,state:'مراجعة الموظف',owner,note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'مراجعة الموظف',ownerName:owner,atts:(p.atts||[]).concat(added)}))}
-function openWithdraw(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canWithdraw(p))return;MODAL={col:'__withdraw',id};
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">سحب الفرصة</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">عند ${esc(holderOf(p)||ownerTxt(p))}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" novalidate><div class="form"><div class="f full"><label class="fl" for="wdR">السبب</label><input id="wdR" type="text" maxlength="300"></div></div></form>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="withdraw-save" data-id="${esc(p.id)}">سحب</button></div></div>`,true)}
-function withdrawSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const reason=(($('#wdR')||{}).value||'').trim();
-  bdPost({kind:'withdraw',opportunity:p.title,reason},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'',submitter:'',ownerName:bdBy(),approval:'تقديم · '+bdBy()+' · '+bdBy()+' · '+fmtD(isoToday())}))}
 function openReopen(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canReopen(p))return;MODAL={col:'__reopen',id};const names=[...new Set([ownerTxt(p),bdBy()].concat(S.users.map(u=>u.name)).filter(Boolean))];
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">رد على الرفض</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(rejecterOf(p))}${p.reason?': '+esc(p.reason):''}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" novalidate><div class="form"><div class="f full"><label class="fl" for="roN">الرد *</label><textarea id="roN" rows="3" maxlength="500"></textarea></div><div class="f"><label class="fl" for="roO">تعود إلى</label><select id="roO">${names.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div></div><p class="err" id="roErr" hidden></p></form>
+  openModal(sheetHead('رد على الرفض',p,rejecterOf(p)+(p.reason?': '+p.reason:''))+`<form class="sheet-b" novalidate><div class="form"><div class="f full"><label class="fl" for="roN">الرد *</label><textarea id="roN" rows="3" maxlength="500"></textarea></div><div class="f"><label class="fl" for="roO">تعود إلى</label><select id="roO">${names.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div></div><p class="err" id="roErr" hidden></p></form>
   <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="reopen-save" data-id="${esc(p.id)}">إعادة الفرصة</button></div></div>`,true)}
 function reopenSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#roN')||{}).value||'').trim(),owner=($('#roO')||{}).value||bdBy(),err=$('#roErr');
   if(!note){if(err){err.textContent='اكتب الرد';err.hidden=false}return}
@@ -2078,15 +2056,7 @@ async function uploadFiles(p,btnAct){const inp=$('#prF'),files=inp?[...inp.files
     if(!j||!j.ok){if(j&&j.code==='auth'){logout();return null}return fail((j&&j.error)||'لم يُرفع '+f.name)}
     added.push({name:f.name,id:j.id,by:bdBy(),at:isoToday()})}
   if(btn)btn.disabled=false;return added}
-function openRecall(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canRecall(p))return;MODAL={col:'__recall',id};
-  openModal(`<div class="sheet-h"><div><div class="eyebrow">استعادة العرض</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <form class="sheet-b" id="rcF" novalidate><div class="form">
-    <div class="f"><label class="fl" for="rcR">السبب</label><select id="rcR">${RECALL_R.map(r=>`<option>${r}</option>`).join('')}</select></div>
-    <div class="f full"><label class="fl" for="rcN">ملاحظة</label><input id="rcN" type="text" maxlength="300"></div>
-  </div></form>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="recall-save" data-id="${esc(p.id)}">استعادة</button></div></div>`,true)}
-function recallSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const reason=($('#rcR')||{}).value||'تعديل',note=(($('#rcN')||{}).value||'').trim();
-  bdPost({kind:'recall',opportunity:p.title,reason,note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'',submitter:''}))}
+const ATT_INLINE=['application/pdf','image/png','image/jpeg'],ATT_EXT=/\.(pdf|docx?|pptx?|xlsx?|png|jpe?g)$/i;
 async function attOpen(id){const w=window.open('','_blank');toast('جارٍ فتح الملف…');let j=null;
   try{j=await apiPost({kind:'file',id},1,120000)}catch(e){if(w)w.close();toast(apiErrTxt(e),1);return}
   if(!j.ok){if(w)w.close();toast(j.error||'تعذّر فتح الملف',1);return}
@@ -2226,7 +2196,7 @@ const saleFacts=p=>{const fin=FIN(),st=stageOf(p),d=deadlineOf(p);return `<div c
   ${logsFor(p.title).length?`<h4 class="sub">السجل · ${logsFor(p.title).length}</h4><ul class="facts">${logsFor(p.title).slice(0,8).map(l=>`<li><span>${esc(l.atD||'')} · ${esc(l.by||'')}${l.channel?' · '+esc(l.channel):''} — ${esc(l.summary||'')}</span></li>`).join('')}</ul>`:''}`:''}`};
 const saleActs=p=>{if(!FIN())return '';let b='';
   if(isLeadStage(p))b=`<button class="btn primary" data-act="assign-open" data-col="pipeline" data-id="${esc(p.id)}">تقديم</button><button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">استبعاد</button>`;
-  else if(isPrep(p))b=`${canReview(p)||canSubmit(p)?'':`<button class="btn primary" data-act="sent-open" data-id="${esc(p.id)}">أُرسل العرض</button>`}<button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">استبعاد</button>`;
+  else if(isPrep(p))b=`${p.prep?'':`<button class="btn primary" data-act="sent-open" data-id="${esc(p.id)}">أُرسل العرض</button>`}<button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">استبعاد</button>`;
   else if(isWait(p))b=`<button class="btn primary" data-act="stage-set" data-v="تعميد" data-id="${esc(p.id)}">تم القبول</button><button class="btn ghost" data-act="stage-set" data-v="ملغي" data-id="${esc(p.id)}">لم نقبل</button>`;
   return b+`<button class="btn ghost" data-act="sale-edit" data-id="${esc(p.id)}">تعديل</button>`};
 
@@ -2326,7 +2296,7 @@ function homeModel(){
   if(fin){T.won.forEach(p=>add('won','pipeline',p.id,p.title,[p.agency,p.reason].filter(Boolean).join(' · '),'',1));T.lost.forEach(p=>add('lost','pipeline',p.id,p.title,[p.agency,p.reason].filter(Boolean).join(' · '),'',1))}
   return {T,pm,fin,items}}
 const WK=[['wk:late','متأخر',-1e9,-1],['wk:0','هذا الأسبوع',0,6],['wk:1','الأسبوع القادم',7,13],['wk:2','بعد أسبوعين',14,20],['wk:3','بعد 3 أسابيع',21,27]];
-const homePass=(x,F)=>{if(F==='rej')return x.k==='rej';if(F==='all')return !x.inactive;if(F==='review')return !!(x.pp&&canReview(x.pp));if(F==='act')return !!(x.pp&&rowAct(x.pp)&&!rowAct(x.pp).g);if(F.startsWith('who:')){const w=F.slice(4);return !!(x.pp&&!x.inactive&&(ownerTxt(x.pp)===w||x.pp.submitter===w||sentBy(x.pp)===w))}if(F==='urgent')return !x.inactive&&x.n!=null&&x.n<=3;if(F.startsWith('wk:')){const w=WK.find(b=>b[0]===F);return !x.inactive&&x.n!=null&&w&&x.n>=w[2]&&x.n<=w[3]}return x.k===F};
+const homePass=(x,F)=>{if(F==='rej')return x.k==='rej';if(F==='all')return !x.inactive;if(F==='review')return !!(x.pp&&canReview(x.pp));if(F==='act')return !!(x.pp&&rowAct(x.pp));if(F.startsWith('who:')){const w=F.slice(4);return !!(x.pp&&!x.inactive&&(ownerTxt(x.pp)===w||x.pp.submitter===w||sentBy(x.pp)===w))}if(F==='urgent')return !x.inactive&&x.n!=null&&x.n<=3;if(F.startsWith('wk:')){const w=WK.find(b=>b[0]===F);return !x.inactive&&x.n!=null&&w&&x.n>=w[2]&&x.n<=w[3]}return x.k===F};
 const barsH=(rows,F,act='homef')=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,v,k])=>`<button class="cb ${F===k?'on':''}" data-act="${act}" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><span class="bl">${esc(l)}</span><span class="bt"><i style="width:${v?Math.max(2,v/mx*100):0}%"></i></span><b class="bv">${v}</b></button>`).join('')}</div>`};
 const colsV=(rows,F,act='homef')=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="cols">${rows.map(([l,v,k,bad])=>`<button class="cc ${F===k?'on':''}" data-act="${act}" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><b class="cv">${v||''}</b><span class="cct"><i style="height:${v?Math.max(3,v/mx*100):0}%"></i></span><span class="cl ${bad&&v?'bad':''}">${esc(l)}</span></button>`).join('')}</div>`};
 const barsT=rows=>`<div class="bars">${rows.map(([l,v,t])=>{const w=t?Math.min(100,v/t*100):0;return `<div class="cb static" role="img" aria-label="${esc(l)}: ${v} من ${t}"><span class="bl">${esc(l)}</span><span class="bt"><i style="width:${v?Math.max(2,w):0}%"></i></span><b class="bv">${v}<small> / ${t}</small></b></div>`}).join('')}</div>`;
@@ -2337,15 +2307,15 @@ const linkRow=(icon,title,sub,v,warn)=>`<button class="hl-row" data-act="go" dat
 function homeView(){
   const M=homeModel(),{T,pm,fin,items}=M,hr=new Date().getHours(),nm=AUTH.user?String(AUTH.user.name).split(' ')[0]:'';
   const active=items.filter(x=>!x.inactive),urgent=active.filter(x=>x.n!=null&&x.n<=3);
-  const nRev=T.prep.filter(canReview).length,nAct=active.filter(x=>x.pp&&rowAct(x.pp)&&!rowAct(x.pp).g).length;
+  const nRev=T.prep.filter(canReview).length,nAct=active.filter(x=>x.pp&&rowAct(x.pp)).length;
   const nRej=items.filter(x=>x.k==='rej').length;
-  const segs=[['urgent','عاجل',urgent.length],['all','الكل',active.length]].concat(fin?[['review','للمراجعة',nRev]].concat(nRej?[['rej','مرفوضة',nRej]]:[]).concat([['prep','قيد الإعداد',T.prep.length],['wait','بانتظار الترسية',T.wait.length],['avail','المتاحة',T.openRadar.length]]):[['act','مطلوب مني',nAct],['prep','قيد الإعداد',T.myPrep.length],['wait','أُرسلت',T.myWait.length]],pm?[['lead','المتابعة',items.filter(x=>x.k==='lead').length]]:[]);
-  const F=UI.homeF&&(segs.some(x=>x[0]===UI.homeF)||/^wk:|^who:|^won$|^lost$|^proj$/.test(UI.homeF))?UI.homeF:(fin&&nRev?'review':!fin&&nAct?'act':urgent.length?'urgent':'all');
+  const segs=[['urgent','عاجل',urgent.length],['all','الكل',active.length]].concat(fin?[pm?['act','مطلوب مني',nAct]:['review','للمراجعة',nRev]].concat(nRej?[['rej','مرفوضة',nRej]]:[]).concat([['prep','قيد الإعداد',T.prep.length],['wait','بانتظار الترسية',T.wait.length],['avail','المتاحة',T.openRadar.length]]):[['act','مطلوب مني',nAct],['prep','قيد الإعداد',T.myPrep.length],['wait','أُرسلت',T.myWait.length]],pm?[['lead','المتابعة',items.filter(x=>x.k==='lead').length]]:[]);
+  const F=UI.homeF&&(segs.some(x=>x[0]===UI.homeF)||/^wk:|^who:|^won$|^lost$|^proj$/.test(UI.homeF))?UI.homeF:(fin&&!pm&&nRev?'review':(pm||!fin)&&nAct?'act':urgent.length?'urgent':'all');
   const list=items.filter(x=>homePass(x,F)).sort((a,b)=>(a.n==null)-(b.n==null)||(a.n-b.n));
   const fLabel=(WK.find(w=>w[0]===F)||[])[1]||{won:'قُبلت',lost:'لم تُقبل',proj:'المشاريع'}[F]||(F.startsWith('who:')?F.slice(4):'');
   const blinkLbl=urgent.length?`عاجلة ${urgDot(isoToday())}`:'عاجلة';
   const tiles=pm?[pbox('قيد الإعداد',T.prep.length,''),pbox('بانتظار الترسية',T.wait.length,''),pbox(blinkLbl,urgent.length,'متأخر أو خلال 3 أيام',urgent.length?'bad':''),pbox('نسبة القبول',T.won.length+T.lost.length?Math.round(T.won.length/(T.won.length+T.lost.length)*100)+'%':'—','')]
-    :fin?[pbox('قدّمنا',T.sent.length,bdPlan().proposals?'من '+bdPlan().proposals:''),pbox('بانتظار الترسية',T.wait.length,''),pbox('قيد الإعداد',T.prep.length,nRev?nRev+' للمراجعة':'',nRev?'warn':''),pbox(blinkLbl,urgent.length,'متأخر أو خلال 3 أيام',urgent.length?'bad':'')]
+    :fin?[pbox('قدّمنا',T.sent.length,bdPlan().proposals?'من '+bdPlan().proposals:''),pbox('بانتظار الترسية',T.wait.length,''),pbox('قيد الإعداد',T.prep.length,pm?(nAct?nAct+' مطلوب مني':''):(nRev?nRev+' للمراجعة':''),(pm?nAct:nRev)?'warn':''),pbox(blinkLbl,urgent.length,'متأخر أو خلال 3 أيام',urgent.length?'bad':'')]
     :[pbox('قيد الإعداد',T.myPrep.length,nAct?nAct+' مطلوب مني':'',nAct?'warn':''),pbox(blinkLbl,urgent.length,'خلال 3 أيام',urgent.length?'bad':''),pbox('أُرسلت',T.myWait.length,'')];
   const weeks=WK.map(([k,l,a,b])=>[l,active.filter(x=>x.n!=null&&x.n>=a&&x.n<=b).length,k,k==='wk:late']);
   const stages=[['منافسات متاحة',T.openRadar.length,'avail'],['قيد الإعداد',T.prep.length,'prep'],['بانتظار الترسية',T.wait.length,'wait'],['قُبلت',T.won.length,'won'],['لم تُقبل',T.lost.length,'lost']];
@@ -2358,7 +2328,7 @@ function homeView(){
       ${linkRow('clock','المتابعة',[CH.late.length?CH.late.length+' متأخرة':'',CH.noContact.length+' فرص بلا تواصل'].filter(Boolean).join(' · '),'chase',CH.late.length)}
       ${linkRow('brief','المشاريع والمالية',[act.length+' جارية',need?need+' تحتاج متابعة':'',C.unpriced.length?C.unpriced.length+' بلا قيمة عقد':'',C.mPct==null?'':'الهامش '+Math.round(C.mPct)+'%'].filter(Boolean).join(' · '),'projects',need+C.unpriced.length)}
       ${linkRow('flag','الخطة 2027',['موقّع '+(P.target?Math.round(C.signed/P.target*100):0)+'%','عروض '+T.sent.length+' من '+P.proposals].join(' · '),'plan',0)}
-      ${linkRow('brief','معين',(()=>{const q=T.prep.filter(p=>p.prep==='عند معين'),w=q.filter(p=>!(p.atts||[]).some(a=>a.by==='معين')).length;return q.length?q.length+' عند معين'+(w?' · '+w+' بانتظار الإعداد':''):'العروض الفنية'})(),'mueen',T.prep.some(p=>p.prep==='عند معين')?1:0)}
+      ${linkRow('brief','معين',(()=>{const q=T.prep.filter(p=>p.prep==='عند معين').length,r=T.prep.filter(p=>p.prep==='مراجعة أنهار').length;return [q?q+' عند معين':'',r?r+' بانتظار اعتمادي':''].filter(Boolean).join(' · ')||'العروض الفنية'})(),'mueen',T.prep.some(p=>p.prep==='مراجعة أنهار')?1:0)}
       ${linkRow('trend','التحليل','مصفوفة القوة والضعف','insight',0)}
       ${S.cal.length?linkRow('cal','الكالندر',(()=>{const k=S.cal.filter(e=>e.sendBy&&dTo(e.sendBy)>=0&&dTo(e.sendBy)<=30).length;return k?k+' نافذة إرسال مفتوحة':S.cal.length+' فعالية'})(),'cal',S.cal.some(e=>e.sendBy&&dTo(e.sendBy)>=0&&dTo(e.sendBy)<=7)?1:0):''}
       ${S.orgs.length?linkRow('users','الجهات',S.orgs.length+' جهة وشركة','orgs',0):''}</div></section>`}
@@ -2369,8 +2339,8 @@ function homeView(){
 </div></section>
     ${P.proposals?`<section class="charts one"><div class="chart"><h4>خطة 2027</h4>${barsT([['عروض مقدَّمة',T.sent.length,P.proposals],['عقود سنوية مقبولة',an,P.annualMin||2]])}</div></section>`:''}`}
   const people=fin?[...new Set(T.prep.concat(T.wait).flatMap(p=>[ownerTxt(p),p.submitter]).concat(S.users.filter(u=>u.role==='موظف'&&u.status!=='موقوف').map(u=>u.name)).filter(Boolean))]:[];
-  const staffSec=people.length?`<section class="panel s12" style="margin-top:16px"><h3>${ic('users')}الموظفون<small>${people.length}</small></h3><div class="hlist">${people.map(w=>{const mine=T.prep.filter(p=>ownerTxt(p)===w||p.submitter===w),rev=mine.filter(p=>p.prep==='بانتظار المراجعة').length,rdy=mine.filter(p=>p.prep==='جاهز للتقديم').length,ret=mine.filter(p=>p.prep==='أُعيد للموظف').length,mu=mine.filter(p=>p.prep==='عند معين').length,sent=T.wait.filter(p=>ownerTxt(p)===w||sentBy(p)===w).length,prep=mine.length-rev-rdy-ret-mu;
-    return `<button class="hl-row ${F==='who:'+w?'on':''}" data-act="homef" data-v="who:${esc(w)}">${rev?blinkDot('للمراجعة'):'<span class="dot0"></span>'}<span class="hl-b"><b>${esc(w)}</b><span>${[prep?prep+' قيد الإعداد':'',mu?mu+' عند معين':'',ret?ret+' أُعيدت':'',rev?rev+' للمراجعة':'',rdy?rdy+' جاهزة للتقديم':'',sent?sent+' قُدّمت':''].filter(Boolean).join(' · ')||'لا فرص'}</span></span><span class="chev">${ic('left')}</span></button>`}).join('')}</div></section>`:'';
+  const staffSec=people.length?`<section class="panel s12" style="margin-top:16px"><h3>${ic('users')}الموظفون<small>${people.length}</small></h3><div class="hlist">${people.map(w=>{const mine=T.prep.filter(p=>ownerTxt(p)===w||p.submitter===w),rev=mine.filter(p=>p.prep==='بانتظار المراجعة').length,rdy=mine.filter(p=>p.prep==='مراجعة أنهار'||p.prep==='مراجعة الموظف').length,ret=mine.filter(p=>p.prep==='أُعيد للموظف').length,mu=mine.filter(p=>p.prep==='عند معين').length,sent=T.wait.filter(p=>ownerTxt(p)===w||sentBy(p)===w).length,prep=mine.length-rev-rdy-ret-mu;
+    return `<button class="hl-row ${F==='who:'+w?'on':''}" data-act="homef" data-v="who:${esc(w)}">${rev?blinkDot('للمراجعة'):'<span class="dot0"></span>'}<span class="hl-b"><b>${esc(w)}</b><span>${[prep?prep+' لم يُطلب عرضها':'',mu?mu+' عند معين':'',rdy?rdy+' قيد المراجعة':'',ret?ret+' أُعيدت بملاحظات':'',rev?rev+' عند الشريك':'',sent?sent+' قُدّمت':''].filter(Boolean).join(' · ')||'لا فرص'}</span></span><span class="chev">${ic('left')}</span></button>`}).join('')}</div></section>`:'';
   return `<section class="hero cock"><div class="hero-main"><div class="eyebrow">${esc(todayEn())}</div><h1>${hr<12?'صباح الخير':'مساء الخير'}${nm?'، '+esc(nm):''}</h1></div></section>
   <section class="${tiles.length===3?'three':'quad'}">${tiles.join('')}</section>
   ${charts}
@@ -2452,11 +2422,11 @@ const calCard=e=>{const d=e.sendBy?dTo(e.sendBy):null,urg=d!=null&&d<=3,cls=urg?
 VIEWS.mueen=function(){
   if(!PMO())return VIEWS.follow();
   const M=homeModel(),T=M.T,prep=T.prep,byM=p=>(p.atts||[]).some(a=>a.by==='معين');
-  const req=prep.filter(p=>p.prep==='عند معين'),ready=req.filter(byM),waiting=req.filter(p=>!byM(p)),qa=prep.filter(p=>p.prep==='مراجعة الموظف'),made=S.pipeline.filter(byM),mine=prep.filter(p=>isMine(p)&&p.prep==='');
+  const req=prep.filter(p=>p.prep==='عند معين'),rev=prep.filter(p=>p.prep==='مراجعة أنهار'),qa=prep.filter(p=>p.prep==='مراجعة الموظف'),made=S.pipeline.filter(byM),mine=prep.filter(p=>isMine(p)&&p.prep=='');
   const item=p=>M.items.find(x=>x.id===p.id)||{k:'prep',col:'pipeline',id:p.id,title:p.title,sub:prepLine(p),due:deadlineOf(p),n:deadlineOf(p)?dTo(deadlineOf(p)):null,pp:p};
   const sec=(t,arr,e)=>`<section class="panel s12" style="margin-top:16px"><h3>${t}<small>${arr.length}</small></h3>${arr.length?`<div class="hlist">${arr.map(p=>homeRow(item(p))).join('')}</div>`:empty('tick',e,'')}</section>`;
-  return `<section class="quad">${pbox('عند معين',req.length,waiting.length?waiting.length+' بانتظار الإعداد':'',waiting.length?'warn':'')}${pbox('جاهزة للتحويل',ready.length,'')}${pbox('في مراجعة الموظف',qa.length,'')}${pbox('عروض أعدّها معين',made.length,'')}</section>
-  ${sec('الطلبات',req,'لا طلبات')}${sec('فرصي بلا طلب',mine,'لا فرص')}${qa.length?sec('في مراجعة الموظف',qa,''):''}
+  return `<section class="quad">${pbox('عند معين',req.length,'',req.length?'warn':'')}${pbox('بانتظار اعتمادي',rev.length,'',rev.length?'warn':'')}${pbox('عند الموظف',qa.length,'')}${pbox('عروض أعدّها معين',made.length,'')}</section>
+  ${rev.length?sec('بانتظار اعتمادي',rev,''):''}${sec('عند معين',req,'لا طلبات')}${sec('فرصي بلا طلب',mine,'لا فرص')}${qa.length?sec('عند الموظف',qa,''):''}
   ${made.length?`<section class="panel s12" style="margin-top:16px"><h3>عروض أعدّها معين<small>${made.length}</small></h3><div class="hlist">${made.flatMap(p=>(p.atts||[]).filter(a=>a.by==='معين').map(a=>`<div class="hl-row act"><span class="aico2">${ic('brief')}</span><span class="hl-b"><b>${esc(a.name)}</b><span>${esc(p.title)}${a.at?' · '+esc(fmtD(a.at)):''}</span></span><button class="btn xs ghost" data-act="att-open" data-id="${esc(a.id)}">فتح</button></div>`)).join('')}</div></section>`:''}`;
 };
 VIEWS.cal=function(){
@@ -3171,23 +3141,38 @@ document.addEventListener('click',async e=>{
     case 'stage-next':{if(!FIN())break;const p=S.pipeline.find(x=>x.id===id);if(p&&nextStage(p))saleStage(p.title,nextStage(p));break}
     case 'stage-set':{if(!FIN())break;const p=S.pipeline.find(x=>x.id===id);if(!p)break;if(STG_END.includes(el.dataset.v))openSaleEdit(id,el.dataset.v);else saleStage(p.title,el.dataset.v);break}
     case 'sale-edit':openSaleEdit(id);break;
+    case 'ask-open':openAsk(id);break;
+    case 'ask-save':askSave(id);break;
+    case 'approve-open':openApprove(id);break;
+    case 'approve-save':approveSave(id,el.dataset.v);break;
     case 'prep-open':openPrep(id);break;
     case 'prep-save':prepSave(id);break;
     case 'review-open':openReview(id);break;
     case 'review-save':reviewSave(id,el.dataset.v);break;
-    case 'submit-open':openSubmit(id);break;
     case 'submit-save':submitSave(id);break;
     case 'att-open':attOpen(id);break;
-    case 'recall-open':openRecall(id);break;
-    case 'suit-open':openSuit(id);break;
-    case 'suit-ok':suitOk(id);break;
-    case 'mueen-open':openMueen(id);break;
-    case 'mueen-save':mueenSave(id);break;
-    case 'withdraw-open':openWithdraw(id);break;
-    case 'withdraw-save':withdrawSave(id);break;
     case 'reopen-open':openReopen(id);break;
     case 'reopen-save':reopenSave(id);break;
-    case 'recall-save':recallSave(id);break;
+    case 'homef':{const fromChart=el.classList.contains('cb')||el.classList.contains('cc');UI.homeF=el.dataset.v;saveUI();render();if(fromChart){const h=$('#hlist');h&&h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}break}
+    case 'role-add':openRoleAdd();break;
+    case 'role-add-save':roleAddSave();break;
+    case 'role-ok':roleApprove(id);break;
+    case 'role-okall':roleApproveAll();break;
+    case 'role-decide':openRoleDecide(id);break;
+    case 'role-decide-save':roleDecideSave();break;
+    case 'log-open':if(FIN())openLog(id);break;
+    case 'log-save':if(FIN())saleLogSave();break;
+    case 'stage-next':{if(!FIN())break;const p=S.pipeline.find(x=>x.id===id);if(p&&nextStage(p))saleStage(p.title,nextStage(p));break}
+    case 'stage-set':{if(!FIN())break;const p=S.pipeline.find(x=>x.id===id);if(!p)break;if(STG_END.includes(el.dataset.v))openSaleEdit(id,el.dataset.v);else saleStage(p.title,el.dataset.v);break}
+    case 'sale-edit':openSaleEdit(id);break;
+    case 'prep-open':openPrep(id);break;
+    case 'prep-save':prepSave(id);break;
+    case 'review-open':openReview(id);break;
+    case 'review-save':reviewSave(id,el.dataset.v);break;
+    case 'submit-save':submitSave(id);break;
+    case 'att-open':attOpen(id);break;
+    case 'reopen-open':openReopen(id);break;
+    case 'reopen-save':reopenSave(id);break;
     case 'sale-save':if(FIN())saleEditSave();break;
     case 'assign-open':openAssign(col,id);break;
     case 'assign-save':if(FIN())assignSave();break;
