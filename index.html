@@ -951,7 +951,7 @@ body.simple .hero.cock h1,.hero.cock h1{font-size:32px;font-weight:700;line-heig
 
 .hlist{display:block;background:var(--surface);border-radius:14px;overflow:hidden}
 .hl-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:11px 16px;min-height:58px;text-align:start;font:inherit;color:var(--fg);cursor:pointer;position:relative}
-.hl-row.act{cursor:default}.hl-row.act .hl-b b{font-weight:500}.hl-row.act:hover{background:none}
+.hl-row.act{cursor:default;min-height:48px;padding:8px 16px}.hl-row.act .hl-b b{font-weight:500;font-size:14px}.hl-row.act .hl-b span{font-size:12.5px}.hl-row.act:hover{background:none}
 .hl-row+.hl-row::before{content:"";position:absolute;top:0;inset-inline-start:37px;inset-inline-end:0;border-top:.5px solid var(--sep)}
 .hl-row:hover{background:color-mix(in srgb,var(--raise) 50%,transparent)}.hl-row:active{opacity:.55}
 .hl-row .blink{margin:0}
@@ -2194,16 +2194,17 @@ function openSent(id){if(!FIN())return;const p=S.pipeline.find(x=>x.id===id);if(
 function sentSave(){const p=S.pipeline.find(x=>x.id===($('#snId')||{}).value);if(!p)return;const v=i=>(($('#'+i)||{}).value||'').trim(),extra={};if(v('snA'))extra['موعد الترسية']=v('snA');if(v('snL'))extra['رابط العرض']=v('snL');saleStage(p.title,'أُرسل',extra)}
 const lastAct=p=>{const a=activityOf(p)[0];return a&&a.at?fmtD(new Date(a.at).toISOString().slice(0,10)):''};
 const stampAt=s=>{const m=String(s||'').match(/(\d{1,2}) (\w{3}) (\d{4})/);if(!m)return null;const d=new Date(m[1]+' '+m[2]+' '+m[3]+' 12:00');return isNaN(d)?null:d.getTime()};
+const shortAct=(t,title)=>{let x=String(t||'');if(title)x=x.split(title).join('');x=x.replace(/\s*·\s*(·\s*)+/g,' · ').replace(/^\s*[:·]\s*|\s*·\s*$/g,'').replace(/\s+/g,' ').trim();return x.length>90?x.slice(0,88).trim()+'…':x};
 const activityOf=p=>{const out=[],r=radarOf(p);
-  S.logs.filter(l=>l.title===p.title).forEach(l=>out.push({at:l.at||0,by:l.by,text:l.summary||'',sub:[l.channel&&l.channel!=='المنصة'?l.channel:'',l.next?l.next+(l.nextAt?' · '+fmtD(l.nextAt):''):''].filter(Boolean).join(' · ')}));
+  S.logs.filter(l=>l.title===p.title).forEach(l=>out.push({at:l.at||0,by:l.by,text:shortAct(l.summary,p.title)}));
   const ap=String(p.approval||'');let m;
-  if((m=ap.match(/^تقديم · ([^·]+) · ([^·]+) · (.+)$/)))out.push({at:stampAt(m[3])||p.updatedAt||0,by:m[2].trim(),text:'أسندها إلى '+m[1].trim(),sys:1,day:!!stampAt(m[3])});
-  else if((m=ap.match(/^(أُرسل|رد العميل|تعميد|ملغي|اعتذرنا) · ([^·]+) · ([^·]+)/)))out.push({at:stampAt(m[3])||p.updatedAt||0,by:m[2].trim(),text:m[1]==='أُرسل'?'قدّم العرض':'المرحلة: '+m[1],sys:1,day:!!stampAt(m[3])});
-  if(r&&r.decision&&!/^تقديم/.test(r.decision))out.push({at:r.updatedAt||0,by:'',text:r.decision,sys:1});
-  S.notes.filter(x=>x.text&&p.title&&x.text.includes(p.title)).forEach(x=>out.push({at:x.at||0,by:x.author,text:x.text,sub:x.to?'إلى '+x.to:''}));
-  const seen=new Set();return out.filter(x=>{const k=Math.round((x.at||0)/60000)+'|'+x.text;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>(b.at||0)-(a.at||0))};
-const activityHtml=p=>{const A=activityOf(p);if(!A.length)return '';
-  return `<div class="hlist" style="margin-top:12px">${A.slice(0,20).map(x=>`<div class="hl-row act"><span class="dot0"></span><span class="hl-b"><b>${esc(x.text)}</b><span>${[x.by,x.at?new Date(x.at).toLocaleString('en-GB',x.day?{day:'numeric',month:'short'}:{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',x.sub].filter(Boolean).map(esc).join(' · ')}</span></span></div>`).join('')}</div>`};
+  if((m=ap.match(/^تقديم · ([^·]+) · ([^·]+) · (.+)$/)))out.push({at:stampAt(m[3])||p.updatedAt||0,by:m[2].trim(),text:'أسندها إلى '+m[1].trim(),day:!!stampAt(m[3])});
+  else if((m=ap.match(/^(أُرسل|رد العميل|تعميد|ملغي|اعتذرنا) · ([^·]+) · ([^·]+)/)))out.push({at:stampAt(m[3])||p.updatedAt||0,by:m[2].trim(),text:m[1]==='أُرسل'?'قدّم العرض':'المرحلة: '+m[1],day:!!stampAt(m[3])});
+  if(r&&r.decision&&!/^تقديم/.test(r.decision))out.push({at:r.updatedAt||0,by:'',text:shortAct(r.decision,p.title)});
+  const seen=new Set();return out.filter(x=>x.text&&!seen.has(Math.round((x.at||0)/60000)+'|'+x.text)&&seen.add(Math.round((x.at||0)/60000)+'|'+x.text)).sort((a,b)=>(b.at||0)-(a.at||0))};
+const actDate=x=>x.at?new Date(x.at).toLocaleString('en-GB',x.day?{day:'numeric',month:'short'}:{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+const activityHtml=p=>{const A=activityOf(p);if(!A.length)return '';const all=UI.actAll===p.id,L=all?A:A.slice(0,5);
+  return `<div class="hlist" style="margin-top:12px">${L.map(x=>`<div class="hl-row act"><span class="dot0"></span><span class="hl-b"><b>${esc(x.text)}</b><span>${[x.by,actDate(x)].filter(Boolean).map(esc).join(' · ')}</span></span></div>`).join('')}${A.length>5&&!all?`<button class="hl-row" data-act="act-all" data-id="${esc(p.id)}"><span class="dot0"></span><span class="hl-b"><b>كل السجل</b><span>${A.length}</span></span><span class="chev">${ic('left')}</span></button>`:''}</div>`};
 const saleFacts=p=>{const fin=FIN(),st=stageOf(p),d=deadlineOf(p);return `<div class="kv" style="margin-top:12px">${[['المرحلة',isPrep(p)?'قيد الإعداد':isWait(p)?'في انتظار الترسية':st],['النتيجة',STG_END_T[st]||''],['الموظف المسؤول',ownerTxt(p)],['آخر موعد للتقديم',d?dueInfo(d).t:''],['تاريخ الإرسال',p.sentAt?fmtD(p.sentAt):''],['موعد الترسية',p.award?dueInfo(p.award).t:''],['تاريخ التوقيع',p.signedAt?fmtD(p.signedAt):''],['القناة',p.channel],['السبب',fin?p.reason:''],['توقع مشفوح',fin?p.pred:'']].filter(x=>x[1]).map(([k,x])=>`<div><span>${k}</span><b>${esc(x)}</b></div>`).join('')}</div>
   ${fin?`<div class="acts" style="margin-top:10px">${p.link?`<a class="btn xs ghost" href="${esc(safeUrl(p.link))}" target="_blank" rel="noopener noreferrer">${ic('link')}العرض المرسل</a>`:''}</div>
   ${logsFor(p.title).length?`<h4 class="sub">السجل · ${logsFor(p.title).length}</h4><ul class="facts">${logsFor(p.title).slice(0,8).map(l=>`<li><span>${esc(l.atD||'')} · ${esc(l.by||'')}${l.channel?' · '+esc(l.channel):''} — ${esc(l.summary||'')}</span></li>`).join('')}</ul>`:''}`:''}`};
@@ -3165,6 +3166,7 @@ document.addEventListener('click',async e=>{
     case 'review-save':reviewSave(id,el.dataset.v);break;
     case 'submit-save':submitSave(id);break;
     case 'att-open':attOpen(id);break;
+    case 'act-all':UI.actAll=id;openFile('pipeline',id);break;
     case 'attach-open':openAttach(id);break;
     case 'attach-save':attachSave(id);break;
     case 'reopen-open':openReopen(id);break;
