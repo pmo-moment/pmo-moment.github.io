@@ -1076,7 +1076,7 @@ const DSTAT={doing:['قيد التنفيذ','info'],done:['منفّذ','ok'],hol
 const QUARTERS=(()=>{const d=new Date();let y=d.getFullYear(),q=Math.floor(d.getMonth()/3)+1;const o=[];for(let i=0;i<6;i++){o.push(y+'-Q'+q);if(++q>4){q=1;y++}}o.push('later');return o})();
 const QNAME={Q1:'الربع الأول',Q2:'الربع الثاني',Q3:'الربع الثالث',Q4:'الربع الرابع'};
 const KIND={notes:'ملاحظة',projects:'مشروع',tasks:'مهمة',opps:'فرصة',weak:'نقطة ضعف',plans:'خطة',decisions:'قرار',areas:'مؤشر',targets:'مستهدف',partners:'شريك',staff:'موظف',radar:'منافسة',pipeline:'عرض'};
-const COLS=['notes','partners','staff','areas','projects','tasks','opps','votes','weak','plans','targets','decisions','radar','pipeline','plan','logs','offers','users','roles'];
+const COLS=['notes','partners','staff','areas','projects','tasks','opps','votes','weak','plans','targets','decisions','radar','pipeline','plan','logs','offers','users','roles','cal','orgs'];
 const ROLES=['مدير المشاريع (PMO)','مدير مشروع','منسق إنتاج','مخرج','مصور فيديو','مصور فوتوغرافي','مشغل درون','مونتير','مصمم جرافيك وموشن','مهندس صوت','كاتب محتوى','أخصائي محتوى وسوشال','مساعد إنتاج','محلل بيانات'];
 const STYPE={perm:['موظف دائم','ok'],contract:['موظف عقد','info']};
 const CCAT=[['opc','عقد تشغيلي'],['equip','تأجير معدات'],['venue','مواقع وتصاريح'],['travel','نقل وإقامة وإعاشة'],['talent','مواهب ومؤدون'],['other','أخرى']];
@@ -1406,6 +1406,8 @@ function normalizeLive(T){
   tab('خط العروض 2027').filter(r=>r['العرض']).forEach(r=>D.pipeline.push({id:lid('pp',r['العرض'],seen),agency:r['الجهة'],title:r['العرض'],ctype:r['نوع العقد'],value:lnum(r['القيمة']),quarter:lquarter(r['الربع']),status:lenum('pstat2',r['الحالة'],'draft'),sentAt:ldate(r['تاريخ التقديم']),signedAt:ldate(r['تاريخ التوقيع']),src:r['المصدر'],owner:person(r['المسؤول']),notes:r['ملاحظات'],fin:r['المراجعة المالية'],rel:r['مراجعة العلاقات'],board:r['قرار المجلس'],approval:r['الاعتماد النهائي'],updatedAt:upd(r['آخر تحديث']),stage:r['المرحلة'],contact:r['جهة الاتصال'],channel:r['قناة الإرسال'],lastContact:ldate(r['آخر تواصل']),nextAt:ldate(r['المتابعة القادمة']),link:/^https?:/i.test(r['رابط العرض']||'')?r['رابط العرض']:'',reason:r['سبب الفوز أو الخسارة'],pred:r['توقع مشفوح'],award:ldate(r['موعد الترسية']),ready:String(r['جاهزية التقديم']||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean),ownerName:(r['المسؤول']||'').trim()}));
   tab('سجل التواصل').filter(r=>r['الفرصة']).forEach((r,i)=>D.logs.push({id:'lg'+i,at:ldt(r['الوقت']),atD:ldate(r['الوقت']),title:(r['الفرصة']||'').trim(),by:r['المسؤول'],channel:r['القناة'],summary:r['الملخص'],next:r['الخطوة التالية'],nextAt:ldate(r['موعدها'])}));
   tab('الأدوار والمسؤوليات').filter(r=>r['البند']).forEach(r=>D.roles.push({id:lid('rl',r['البند'],seen),title:r['البند'],kind:r['النوع']||'عليّ',cad:r['التكرار']||'',status:r['الحالة']||'مقترح',approval:r['الاعتماد'],note:r['ملاحظة']}));
+  tab('كالندر 2027').filter(r=>r['الفعالية أو المشروع']).forEach((r,i)=>D.cal.push({id:'cal'+i,title:r['الفعالية أو المشروع'],month:r['الشهر'],q:r['الربع'],start:ldate(r['البداية']),end:ldate(r['النهاية']),type:r['النوع'],owner:r['الجهة الحكومية أو المالك'],org:r['المنظم'],city:r['المدينة'],venue:r['المكان'],dstat:r['حالة الموعد'],sector:r['عميل أو قطاع مرتبط'],mash:r['في سجل مشفوح'],offer:r['العرض الفني'],winFrom:ldate(r['نافذة الإرسال من']),winTo:ldate(r['نافذة الإرسال إلى']),sendBy:ldate(r['آخر موعد للإرسال']),src:r['المصدر'],link:/^https?:\/\//i.test(r['الرابط']||'')?r['الرابط']:'',notes:r['ملاحظات'],checked:ldate(r['آخر تحقق']),resp:r['المسؤول'],decision:r['القرار'],nextAt:ldate(r['المتابعة القادمة'])}));
+  tab('الجهات والشركات').filter(r=>r['الجهة أو الشركة']).forEach((r,i)=>D.orgs.push({id:'org'+i,name:r['الجهة أو الشركة'],rel:r['العلاقة']||'',via:r['الجهة المستفيدة أو الوسطاء']||'',years:r['سنوات التعامل']||'',n:lnum(r['عدد المشاريع'])||0,last:r['آخر تعامل']||'',works:r['أمثلة من الأعمال']||'',notes:r['ملاحظات']||'',resp:r['المسؤول عن العلاقة']||'',lastContact:ldate(r['آخر تواصل']),nextAt:ldate(r['المتابعة القادمة'])}));
   tab('العروض الجاهزة').filter(r=>r['الجهة']||r['اسم العرض']).forEach((r,i)=>D.offers.push({id:'of'+i,agency:(r['الجهة']||'').trim(),topic:r['الموضوع'],name:r['اسم العرض'],link:/^https?:/i.test(r['الرابط']||'')?r['الرابط']:'',owner:r['المسؤول']}));
   tab('المستخدمون').filter(r=>r['الاسم']).forEach((r,i)=>D.users.push({id:'us'+i,name:(r['الاسم']||'').trim(),role:r['الدور'],status:r['الحالة'],duty:r['المسؤولية'],last:r['آخر دخول']}));
   tab('خطة 2027').filter(r=>r['البند']).forEach(r=>D.plan.push({id:lid('pn',r['البند'],seen),key:r['البند'].trim(),value:r['القيمة'],note:r['ملاحظة'],updatedAt:upd(r['آخر تحديث'])}));
@@ -1549,7 +1551,7 @@ function render(){
   const qi=$('#q');if(qi){qi.value=SEARCHQ[UI.page]||'';if(qi.value)applySearch(qi.value)}
   resolvePeople();
 }
-const SRCH_PAGES=['opps','submit','chase','projects','grow'],SEARCHQ={};
+const SRCH_PAGES=['opps','submit','chase','projects','grow','cal','orgs'],SEARCHQ={};
 const arNorm=t=>String(t||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652\u0640]/g,'');
 function applySearch(q){const v=$('#view');if(!v)return;const t=arNorm(q).trim(),items=[...v.querySelectorAll('.dcard,.scard')];let shown=0;
   items.forEach(el=>{const ok=!t||arNorm(el.textContent).includes(t);el.hidden=!ok;if(ok)shown++});
@@ -1880,7 +1882,7 @@ VIEWS.status=function(){
 };
 
 /* ================= الوضع المبسّط: خمس شاشات ================= */
-const SPAGES_ALL=[{k:'follow',t:'أتابع',i:'pulse'},{k:'opps',t:'الفرص',i:'target',fin:1,pmoHide:1},{k:'submit',t:'التقديم',i:'check',pmo:1},{k:'chase',t:'المتابعة',i:'clock',pmo:1},{k:'insight',t:'التحليل',i:'trend',pmo:1},{k:'role',t:'دوري',i:'users',fin:1,partnerHide:1},{k:'projects',t:'المشاريع',i:'brief',pmo:1,pmoHide:1},{k:'money',t:'المالية',i:'coins',pmo:1,pmoHide:1},{k:'plan',t:'الخطة',i:'flag',pmo:1,pmoHide:1},{k:'grow',t:'النمو',i:'layers',fin:1,pmoHide:1}];
+const SPAGES_ALL=[{k:'follow',t:'أتابع',i:'pulse'},{k:'opps',t:'الفرص',i:'target',fin:1,pmoHide:1},{k:'submit',t:'التقديم',i:'check',pmo:1},{k:'chase',t:'المتابعة',i:'clock',pmo:1},{k:'insight',t:'التحليل',i:'trend',pmo:1},{k:'cal',t:'الكالندر',i:'cal',pmo:1,pmoHide:1},{k:'orgs',t:'الجهات',i:'users',pmo:1,pmoHide:1},{k:'role',t:'دوري',i:'users',fin:1,partnerHide:1},{k:'projects',t:'المشاريع',i:'brief',pmo:1,pmoHide:1},{k:'money',t:'المالية',i:'coins',pmo:1,pmoHide:1},{k:'plan',t:'الخطة',i:'flag',pmo:1,pmoHide:1},{k:'grow',t:'النمو',i:'layers',fin:1,pmoHide:1}];
 const spages=()=>SPAGES_ALL.filter(p=>(!p.fin||FIN())&&(!p.pmo||PMO())).map(p=>p.k==='follow'&&PMO()?Object.assign({},p,{t:'لوحتي'}):p.k==='role'&&!PMO()?Object.assign({},p,{t:'دور مدير المشاريع'}):p);
 const SIMPLE_ONLY=/*SIMPLE_ONLY*/true;let NAV_DEPTH=0;
 function simple(){return true}
@@ -1954,6 +1956,15 @@ function openFile(col,id){
     h=head(risk?'ملف الخطر':'ملف نقطة الضعف',String(w.title).replace(/^خطر:\s*/,''),esc(ar?ar.name:''))+`<div class="sheet-b">${gauge(sc)}${facts([['الحالة',(WSTAT[w.status]||[''])[0]],['المسؤول',esc(pName(w.owner)||'')]])}
       <div class="three" style="margin-top:12px">${rev('السبب الجذري',w.cause)}${rev('خطة المعالجة',w.fix)}</div></div>
       <div class="sheet-f"><div class="r">${w.status==='open'?`<button class="btn primary" data-act="wk-status" data-v="قيد المعالجة" data-id="${esc(w.id)}">ابدأ المعالجة</button>`:''}${w.status!=='closed'?`<button class="btn ghost" data-act="wk-status" data-v="تمت المعالجة" data-id="${esc(w.id)}">تمت</button>`:''}</div></div>`}
+  else if(col==='cal'){const e=S.cal.find(x=>x.id===id);if(!e)return;const link=safeUrl(e.link),rel=S.orgs.filter(o=>e.owner&&o.name&&(e.owner.includes(o.name)||o.name.includes(e.owner))),off=S.offers.filter(o=>o.link&&o.name&&arNorm(o.name).includes(arNorm(e.title).slice(0,14)));
+    h=head('ملف الفعالية',e.title,esc(e.owner||''))+`<div class="sheet-b">${facts([['الموعد',e.start?fmtD(e.start,{day:'numeric',month:'long',year:'numeric'})+(e.end&&e.end!==e.start?' – '+fmtD(e.end,{day:'numeric',month:'long'}):''):''],['حالة الموعد',esc(e.dstat||'')],['النوع',esc(e.type||'')],['المدينة',esc(e.city||'')],['المكان',esc(e.venue||'')],['المنظم',esc(e.org||'')],['القطاع',esc(e.sector||'')],['نافذة الإرسال',e.winFrom?fmtD(e.winFrom)+' – '+fmtD(e.winTo):''],['آخر موعد للإرسال',e.sendBy?[dueInfo(e.sendBy).t,fmtD(e.sendBy)].filter((x,i,arr)=>arr.indexOf(x)===i).join(' · '):''],['العرض الفني',esc(e.offer||'')],['في سجل مشفوح',esc(e.mash||'')],['المصدر',esc(e.src||'')],['آخر تحقق',e.checked?fmtD(e.checked):''],['المسؤول',esc(e.resp||'')],['القرار',esc(e.decision||'')]])}
+      ${e.notes?`<p class="fnote">${esc(e.notes)}</p>`:''}${rel.length?`<p class="muted sm">${rel.map(o=>esc(o.name)+' · '+esc(o.rel.split('،')[0])+(o.n?' · '+o.n+' مشاريع':'')).join('<br>')}</p>`:''}</div>
+      <div class="sheet-f"><div class="r">${off.map(o=>`<a class="btn ghost" href="${esc(safeUrl(o.link))}" target="_blank" rel="noopener noreferrer">${ic('brief')}${esc(o.name.split(' · ')[0]).slice(0,30)}</a>`).join('')}${link?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المصدر</a>`:''}</div></div>`}
+  else if(col==='orgs'){const o=S.orgs.find(x=>x.id===id);if(!o)return;const pipe=S.pipeline.filter(p=>p.agency&&(p.agency.includes(o.name)||o.name.includes(p.agency))),rad=S.radar.filter(r=>r.agency&&(r.agency.includes(o.name)||o.name.includes(r.agency))),off=S.offers.filter(x=>x.link&&x.agency&&(x.agency.includes(o.name)||o.name.includes(x.agency)));
+    h=head('ملف الجهة',o.name,esc(o.rel))+`<div class="sheet-b">${facts([['الجهة المستفيدة أو الوسطاء',esc(o.via)],['سنوات التعامل',esc(o.years)],['عدد المشاريع',o.n?String(o.n):''],['آخر تعامل',esc(o.last)],['المسؤول عن العلاقة',esc(o.resp)],['آخر تواصل',o.lastContact?fmtD(o.lastContact):''],['المتابعة القادمة',o.nextAt?fmtD(o.nextAt):'']])}
+      ${o.works?`<p class="fnote">${esc(o.works)}</p>`:''}${o.notes?`<p class="muted sm">${esc(o.notes)}</p>`:''}
+      ${pipe.length||rad.length?`<div class="hlist" style="margin-top:12px">${pipe.map(p=>`<button class="hl-row" data-act="file" data-col="pipeline" data-id="${esc(p.id)}"><span class="dot0"></span><span class="hl-b"><b>${esc(p.title)}</b><span>${esc(stageOf(p))}</span></span><span class="chev">${ic('left')}</span></button>`).join('')}${rad.filter(r=>!pipe.some(p=>p.title===r.title)).map(r=>`<button class="hl-row" data-act="file" data-col="radar" data-id="${esc(r.ref)}"><span class="dot0"></span><span class="hl-b"><b>${esc(r.title)}</b><span>${esc((RSTAT[r.status]||[''])[0])}${r.due?' · '+esc(dueInfo(r.due).t):''}</span></span><span class="chev">${ic('left')}</span></button>`).join('')}</div>`:''}</div>
+      <div class="sheet-f"><div class="r">${off.slice(0,3).map(x=>`<a class="btn ghost" href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener noreferrer">${ic('brief')}${esc(x.name.split(' · ')[0]).slice(0,30)}</a>`).join('')}</div></div>`}
   else if(col==='plans'){const p=S.plans.find(x=>x.id===id);if(!p)return;const sc=scorePlan(p);
     h=head('ملف الخطة',p.title,esc(p.goal||''))+`<div class="sheet-b">${gauge(sc)}${facts([['الربع',p.quarter?qLabel(p.quarter):''],['الحالة',(PSTAT[p.status]||[''])[0]],['المسؤول',esc(pName(p.owner)||'')]])}</div>
       <div class="sheet-f"><div class="r">${p.status==='planned'?`<button class="btn primary" data-act="pn-status" data-v="قيد التنفيذ" data-id="${esc(p.id)}">اعتماد وبدء</button>`:p.status==='doing'?`<button class="btn primary" data-act="pn-status" data-v="مكتمل" data-id="${esc(p.id)}">تم</button>`:''}${p.status!=='hold'&&p.status!=='done'?`<button class="btn ghost" data-act="pn-status" data-v="متوقف" data-id="${esc(p.id)}">إيقاف</button>`:''}</div></div>`}
@@ -2200,8 +2211,8 @@ function homeModel(){
   return {T,pm,fin,items}}
 const WK=[['wk:late','متأخر',-1e9,-1],['wk:0','هذا الأسبوع',0,6],['wk:1','الأسبوع القادم',7,13],['wk:2','بعد أسبوعين',14,20],['wk:3','بعد 3 أسابيع',21,27]];
 const homePass=(x,F)=>{if(F==='all')return !x.inactive;if(F==='urgent')return !x.inactive&&x.n!=null&&x.n<=3;if(F.startsWith('wk:')){const w=WK.find(b=>b[0]===F);return !x.inactive&&x.n!=null&&w&&x.n>=w[2]&&x.n<=w[3]}return x.k===F};
-const barsH=(rows,F)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,v,k])=>`<button class="cb ${F===k?'on':''}" data-act="homef" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><span class="bl">${esc(l)}</span><span class="bt"><i style="width:${v?Math.max(2,v/mx*100):0}%"></i></span><b class="bv">${v}</b></button>`).join('')}</div>`};
-const colsV=(rows,F)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="cols">${rows.map(([l,v,k,bad])=>`<button class="cc ${F===k?'on':''}" data-act="homef" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><b class="cv">${v||''}</b><span class="cct"><i style="height:${v?Math.max(3,v/mx*100):0}%"></i></span><span class="cl ${bad&&v?'bad':''}">${esc(l)}</span></button>`).join('')}</div>`};
+const barsH=(rows,F,act='homef')=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,v,k])=>`<button class="cb ${F===k?'on':''}" data-act="${act}" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><span class="bl">${esc(l)}</span><span class="bt"><i style="width:${v?Math.max(2,v/mx*100):0}%"></i></span><b class="bv">${v}</b></button>`).join('')}</div>`};
+const colsV=(rows,F,act='homef')=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="cols">${rows.map(([l,v,k,bad])=>`<button class="cc ${F===k?'on':''}" data-act="${act}" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><b class="cv">${v||''}</b><span class="cct"><i style="height:${v?Math.max(3,v/mx*100):0}%"></i></span><span class="cl ${bad&&v?'bad':''}">${esc(l)}</span></button>`).join('')}</div>`};
 const barsT=rows=>`<div class="bars">${rows.map(([l,v,t])=>{const w=t?Math.min(100,v/t*100):0;return `<div class="cb static" role="img" aria-label="${esc(l)}: ${v} من ${t}"><span class="bl">${esc(l)}</span><span class="bt"><i style="width:${v?Math.max(2,w):0}%"></i></span><b class="bv">${v}<small> / ${t}</small></b></div>`}).join('')}</div>`;
 const homeRow=x=>{const urg=!x.inactive&&x.n!=null&&x.n<=3,a=x.col==='project'?`data-act="open-project" data-id="${esc(x.id)}"`:`data-act="file" data-col="${x.col}" data-id="${esc(x.id)}"`,pp=x.col==='pipeline'&&x.k==='prep'?S.pipeline.find(q=>q.id===x.id):null;
   if(pp&&myTask(pp))return `<div class="hl-wrap">${homeRow(Object.assign({},x,{col:'_'}))}<button class="btn xs primary hl-act" data-act="staff-sent-open" data-id="${esc(x.id)}">تم التقديم</button></div>`.replace('data-act="file" data-col="_"','data-act="file" data-col="pipeline"');
@@ -2229,7 +2240,9 @@ function homeView(){
       ${linkRow('clock','المتابعة',[CH.late.length?CH.late.length+' متأخرة':'',CH.noContact.length+' فرص بلا تواصل'].filter(Boolean).join(' · '),'chase',CH.late.length)}
       ${linkRow('brief','المشاريع والمالية',[act.length+' جارية',need?need+' تحتاج متابعة':'',C.unpriced.length?C.unpriced.length+' بلا قيمة عقد':'',C.mPct==null?'':'الهامش '+Math.round(C.mPct)+'%'].filter(Boolean).join(' · '),'projects',need+C.unpriced.length)}
       ${linkRow('flag','الخطة 2027',['موقّع '+(P.target?Math.round(C.signed/P.target*100):0)+'%','عروض '+T.sent.length+' من '+P.proposals].join(' · '),'plan',0)}
-      ${linkRow('trend','التحليل','مصفوفة القوة والضعف','insight',0)}</div></section>`}
+      ${linkRow('trend','التحليل','مصفوفة القوة والضعف','insight',0)}
+      ${S.cal.length?linkRow('cal','الكالندر',(()=>{const k=S.cal.filter(e=>e.sendBy&&dTo(e.sendBy)>=0&&dTo(e.sendBy)<=30).length;return k?k+' نافذة إرسال مفتوحة':S.cal.length+' فعالية'})(),'cal',S.cal.some(e=>e.sendBy&&dTo(e.sendBy)>=0&&dTo(e.sendBy)<=7)?1:0):''}
+      ${S.orgs.length?linkRow('users','الجهات',S.orgs.length+' جهة وشركة','orgs',0):''}</div></section>`}
   else if(fin){const RS=roleStats(),P=bdPlan(),an=S.pipeline.filter(p=>/سنوي/.test(String(p.ctype||''))&&isWon(p)).length;
     links=`<section class="panel s12" style="margin-top:16px"><h3>الملخص</h3><div class="hlist">
       ${S.roles.length?linkRow('users','دور مدير المشاريع',RS.pending+RS.decide?(RS.pending+RS.decide)+' بانتظاركم':'معتمد','role',RS.pending+RS.decide):''}
@@ -2305,6 +2318,49 @@ function swotData(){
   const won=S.pipeline.filter(isWon).length,lost=S.pipeline.filter(isLost).length;
   return {nums:[['أُرسلت',T.sent.length],['قيد الإعداد',T.prep.length],['قُبلت',won],['نسبة القبول',won+lost?Math.round(won/(won+lost)*100)+'%':'—']],S4,W4,O4,R4,fixes}}
 const swCell=(t,cls,items)=>`<div class="mx ${cls}"><h4>${t}</h4>${items.length?`<ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted sm">—</p>'}</div>`;
+const REL_K=[['client','عملاء',/^عميل: (جهة|شركة)/],['via','وسطاء',/^عميل: وسيط/],['through','نُفذ لها عبر وسيط',/^جهة نُفذ لها/],['quote','عرض سعر فقط',/^عرض سعر/],['reg','مسجلة',/^مسجلة/],['target','مستهدفة',/^مستهدفة/]];
+const relK=o=>(REL_K.find(k=>k[2].test(o.rel))||['other'])[0];
+const DSTAT_C={'مؤكد من مصدر رسمي':'ok','موعد ثابت':'ok','معلن في تقاويم الفعاليات':'info','توقع':'warn','متعارض':'bad','بلا موعد معلن':''};
+const calCard=e=>{const d=e.sendBy?dTo(e.sendBy):null,urg=d!=null&&d<=3,cls=urg?'bad':d!=null&&d<=14?'warn':'';
+  const when=e.start?fmtD(e.start,{day:'numeric',month:'short'})+(e.end&&e.end!==e.start?' – '+fmtD(e.end,{day:'numeric',month:'short'}):''):'بلا موعد';
+  return `<div class="dcard click ${cls}" data-act="file" data-col="cal" data-id="${esc(e.id)}"><div class="dc-top"><span class="kind">${urgDot(e.sendBy)}${esc(when)}${e.city?' · '+esc(String(e.city).replace(/\s*\[.*?\]/g,'')):''}</span>${e.dstat?pill(esc(e.dstat),DSTAT_C[e.dstat]||''):''}</div>
+    <button class="dc-t" data-act="file" data-col="cal" data-id="${esc(e.id)}">${esc(e.title)}</button>
+    <span class="dc-s">${esc(e.owner||'')}${e.type?' · '+esc(e.type):''}</span>
+    ${e.sendBy?`<span class="dc-s ${urg?'bad':''}">آخر موعد للإرسال: ${esc(dueInfo(e.sendBy).t)}</span>`:''}${/جاهز/.test(e.offer||'')?`<span class="dc-s ok">عرض فني جاهز</span>`:''}</div>`};
+VIEWS.cal=function(){
+  if(!PMO())return VIEWS.follow();
+  const all=S.cal.slice(),F=UI.calF||'all';
+  const soon=all.filter(e=>e.sendBy&&dTo(e.sendBy)>=0&&dTo(e.sendBy)<=30),late=all.filter(e=>e.sendBy&&dTo(e.sendBy)<0&&(!e.start||dTo(e.start)>=0)),ready=all.filter(e=>/جاهز/.test(e.offer||'')),conf=all.filter(e=>/مؤكد|ثابت/.test(e.dstat||''));
+  const Q=['الربع 1','الربع 2','الربع 3','الربع 4'],qc=Q.map(q=>[q.replace('الربع ','ر'),all.filter(e=>e.q===q).length,'q:'+q]);
+  const segs=[['all','الكل',all.length],['send','نافذة الإرسال',soon.length],['ready','بعرض جاهز',ready.length],['conf','مؤكدة',conf.length]];
+  const list=all.filter(e=>F==='all'?true:F==='send'?soon.includes(e):F==='ready'?ready.includes(e):F==='conf'?conf.includes(e):F.startsWith('q:')?e.q===F.slice(2):true).sort((a,b)=>(pd(a.start)||9e15)-(pd(b.start)||9e15));
+  const byM={};list.forEach(e=>{const k=e.month||'بلا شهر';(byM[k]=byM[k]||[]).push(e)});
+  const MO=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر','بلا شهر'];Object.keys(byM).forEach(k=>{if(!MO.includes(k))MO.splice(MO.length-1,0,k)});
+  return `<section class="quad">${pbox('فعاليات 2027',all.length,'')}${pbox('نافذة الإرسال مفتوحة',soon.length,'خلال 30 يوماً',soon.length?'warn':'')}${pbox('بعرض فني جاهز',ready.length,'')}${pbox('مؤكدة من مصدر رسمي',conf.length,'من '+all.length)}</section>
+  <section class="charts one"><div class="chart"><h4>حسب الربع</h4>${colsV(qc,F,'calf')}</div></section>
+  <div style="height:16px"></div>
+  <div class="chips">${segs.map(([k,t,c])=>`<button class="chip ${F===k?'on':''}" data-act="calf" data-v="${k}">${t} <b>${c}</b></button>`).join('')}</div>
+  ${F.startsWith('q:')?`<div class="fchip">${esc(F.slice(2))}<button class="btn xs ghost" data-act="calf" data-v="all" aria-label="مسح الفلتر">${ic('x')}</button></div>`:''}
+  ${late.length&&F==='all'?`<section class="panel s12"><h3>${ic('alert')}فات موعد الإرسال<small>${late.length}</small></h3><div class="dcards">${late.map(calCard).join('')}</div></section>`:''}
+  ${list.length?MO.filter(m=>byM[m]).map(m=>`<section class="panel s12" style="margin-top:16px"><h3>${ic('cal')}${esc(m)}<small>${byM[m].length}</small></h3><div class="dcards">${byM[m].map(calCard).join('')}</div></section>`).join(''):empty('cal','لا فعاليات','')}`;
+};
+const orgCard=o=>{const k=relK(o),c={client:'ok',via:'info',through:'info',quote:'warn',reg:'',target:'warn'}[k]||'';
+  return `<div class="dcard click" data-act="file" data-col="orgs" data-id="${esc(o.id)}"><div class="dc-top"><span class="kind">${o.n?o.n+(o.n===1?' مشروع':o.n===2?' مشروعان':o.n<=10?' مشاريع':' مشروعاً'):''}${o.last?(o.n?' · ':'')+'آخر تعامل '+esc(o.last):''}</span>${pill(esc(o.rel.split('،')[0]),c)}</div>
+    <button class="dc-t" data-act="file" data-col="orgs" data-id="${esc(o.id)}">${esc(o.name)}</button>
+    ${o.via?`<span class="dc-s">${esc(o.via)}</span>`:''}${o.works?`<span class="dc-s">${esc(String(o.works).slice(0,120))}</span>`:''}</div>`};
+VIEWS.orgs=function(){
+  if(!PMO())return VIEWS.follow();
+  const all=S.orgs.slice(),F=UI.orgF||'all',cnt=k=>all.filter(o=>relK(o)===k).length;
+  const clients=all.filter(o=>['client','via','through'].includes(relK(o))),proj=all.reduce((a,o)=>a+o.n,0),y26=all.filter(o=>/2026/.test(o.last)).length;
+  const segs=[['all','الكل',all.length]].concat(REL_K.map(k=>[k[0],k[1],cnt(k[0])]).filter(x=>x[2]));
+  const bars=REL_K.map(k=>[k[1],cnt(k[0]),k[0]]).filter(x=>x[1]);
+  const list=all.filter(o=>F==='all'||relK(o)===F).sort((a,b)=>b.n-a.n||String(b.last).localeCompare(String(a.last))||a.name.localeCompare(b.name,'ar'));
+  return `<section class="quad">${pbox('جهات وشركات',all.length,'')}${pbox('عملاء ووسطاء',clients.length,'')}${pbox('مشاريع منفّذة',proj,'')}${pbox('تعامل في 2026',y26,'')}</section>
+  <section class="charts one"><div class="chart"><h4>العلاقة</h4>${barsH(bars,F,'orgf')}</div></section>
+  <div style="height:16px"></div>
+  <div class="chips">${segs.map(([k,t,c])=>`<button class="chip ${F===k?'on':''}" data-act="orgf" data-v="${k}">${t} <b>${c}</b></button>`).join('')}</div>
+  ${list.length?`<section class="panel s12"><div class="dcards">${list.map(orgCard).join('')}</div></section>`:empty('users','لا جهات','')}`;
+};
 VIEWS.insight=function(){
   if(!PMO())return VIEWS.follow();
   const D=swotData();
@@ -2966,6 +3022,8 @@ document.addEventListener('click',async e=>{
     case 'pj-status':pjStatus(id,el.dataset.v);break;
     case 'sbfilt':UI.sbFilter=el.dataset.v;saveUI();render();break;
     case 'chfilt':UI.chFilter=el.dataset.v;saveUI();render();break;
+    case 'calf':UI.calF=el.dataset.v;saveUI();render();if(el.classList.contains('cc')){const h=$('.chips');h&&h.scrollIntoView({block:'start'})}break;
+    case 'orgf':UI.orgF=el.dataset.v;saveUI();render();break;
     case 'homef':{const fromChart=el.classList.contains('cb')||el.classList.contains('cc');UI.homeF=el.dataset.v;saveUI();render();if(fromChart){const h=$('#hlist');h&&h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}break}
     case 'role-add':openRoleAdd();break;
     case 'role-add-save':roleAddSave();break;
