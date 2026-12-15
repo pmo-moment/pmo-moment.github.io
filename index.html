@@ -1884,7 +1884,7 @@ VIEWS.status=function(){
 };
 
 /* ================= الوضع المبسّط: خمس شاشات ================= */
-const SPAGES_ALL=[{k:'follow',t:'أتابع',i:'pulse'},{k:'opps',t:'الفرص',i:'target',fin:1,pmoHide:1},{k:'submit',t:'التقديم',i:'check',pmo:1},{k:'chase',t:'المتابعة',i:'clock',pmo:1},{k:'insight',t:'التحليل',i:'trend',pmo:1},{k:'cal',t:'الكالندر',i:'cal',pmo:1,pmoHide:1},{k:'orgs',t:'الجهات',i:'users',pmo:1,pmoHide:1},{k:'role',t:'دوري',i:'users',fin:1,partnerHide:1},{k:'projects',t:'المشاريع',i:'brief',pmo:1,pmoHide:1},{k:'money',t:'المالية',i:'coins',pmo:1,pmoHide:1},{k:'plan',t:'الخطة',i:'flag',pmo:1,pmoHide:1},{k:'grow',t:'النمو',i:'layers',fin:1,pmoHide:1}];
+const SPAGES_ALL=[{k:'follow',t:'أتابع',i:'pulse'},{k:'opps',t:'الفرص',i:'target',fin:1,pmoHide:1},{k:'submit',t:'التقديم',i:'check',pmo:1},{k:'chase',t:'المتابعة',i:'clock',pmo:1},{k:'insight',t:'التحليل',i:'trend',pmo:1},{k:'mueen',t:'معين',i:'brief',pmo:1,pmoHide:1},{k:'cal',t:'الكالندر',i:'cal',pmo:1,pmoHide:1},{k:'orgs',t:'الجهات',i:'users',pmo:1,pmoHide:1},{k:'role',t:'دوري',i:'users',fin:1,partnerHide:1},{k:'projects',t:'المشاريع',i:'brief',pmo:1,pmoHide:1},{k:'money',t:'المالية',i:'coins',pmo:1,pmoHide:1},{k:'plan',t:'الخطة',i:'flag',pmo:1,pmoHide:1},{k:'grow',t:'النمو',i:'layers',fin:1,pmoHide:1}];
 const spages=()=>SPAGES_ALL.filter(p=>(!p.fin||FIN())&&(!p.pmo||PMO())).map(p=>p.k==='follow'&&PMO()?Object.assign({},p,{t:'لوحتي'}):p.k==='role'&&!PMO()?Object.assign({},p,{t:'دور مدير المشاريع'}):p);
 const SIMPLE_ONLY=/*SIMPLE_ONLY*/true;let NAV_DEPTH=0;
 function simple(){return true}
@@ -2358,6 +2358,7 @@ function homeView(){
       ${linkRow('clock','المتابعة',[CH.late.length?CH.late.length+' متأخرة':'',CH.noContact.length+' فرص بلا تواصل'].filter(Boolean).join(' · '),'chase',CH.late.length)}
       ${linkRow('brief','المشاريع والمالية',[act.length+' جارية',need?need+' تحتاج متابعة':'',C.unpriced.length?C.unpriced.length+' بلا قيمة عقد':'',C.mPct==null?'':'الهامش '+Math.round(C.mPct)+'%'].filter(Boolean).join(' · '),'projects',need+C.unpriced.length)}
       ${linkRow('flag','الخطة 2027',['موقّع '+(P.target?Math.round(C.signed/P.target*100):0)+'%','عروض '+T.sent.length+' من '+P.proposals].join(' · '),'plan',0)}
+      ${linkRow('brief','معين',(()=>{const q=T.prep.filter(p=>p.prep==='عند معين'),w=q.filter(p=>!(p.atts||[]).some(a=>a.by==='معين')).length;return q.length?q.length+' عند معين'+(w?' · '+w+' بانتظار الإعداد':''):'العروض الفنية'})(),'mueen',T.prep.some(p=>p.prep==='عند معين')?1:0)}
       ${linkRow('trend','التحليل','مصفوفة القوة والضعف','insight',0)}
       ${S.cal.length?linkRow('cal','الكالندر',(()=>{const k=S.cal.filter(e=>e.sendBy&&dTo(e.sendBy)>=0&&dTo(e.sendBy)<=30).length;return k?k+' نافذة إرسال مفتوحة':S.cal.length+' فعالية'})(),'cal',S.cal.some(e=>e.sendBy&&dTo(e.sendBy)>=0&&dTo(e.sendBy)<=7)?1:0):''}
       ${S.orgs.length?linkRow('users','الجهات',S.orgs.length+' جهة وشركة','orgs',0):''}</div></section>`}
@@ -2448,6 +2449,16 @@ const calCard=e=>{const d=e.sendBy?dTo(e.sendBy):null,urg=d!=null&&d<=3,cls=urg?
     <button class="dc-t" data-act="file" data-col="cal" data-id="${esc(e.id)}">${esc(e.title)}</button>
     <span class="dc-s">${esc(e.owner||'')}${e.type?' · '+esc(e.type):''}</span>
     ${e.sendBy?`<span class="dc-s ${urg?'bad':''}">آخر موعد للإرسال: ${esc(dueInfo(e.sendBy).t)}</span>`:''}${/جاهز/.test(e.offer||'')?`<span class="dc-s ok">عرض فني جاهز</span>`:''}</div>`};
+VIEWS.mueen=function(){
+  if(!PMO())return VIEWS.follow();
+  const M=homeModel(),T=M.T,prep=T.prep,byM=p=>(p.atts||[]).some(a=>a.by==='معين');
+  const req=prep.filter(p=>p.prep==='عند معين'),ready=req.filter(byM),waiting=req.filter(p=>!byM(p)),qa=prep.filter(p=>p.prep==='مراجعة الموظف'),made=S.pipeline.filter(byM),mine=prep.filter(p=>isMine(p)&&p.prep==='');
+  const item=p=>M.items.find(x=>x.id===p.id)||{k:'prep',col:'pipeline',id:p.id,title:p.title,sub:prepLine(p),due:deadlineOf(p),n:deadlineOf(p)?dTo(deadlineOf(p)):null,pp:p};
+  const sec=(t,arr,e)=>`<section class="panel s12" style="margin-top:16px"><h3>${t}<small>${arr.length}</small></h3>${arr.length?`<div class="hlist">${arr.map(p=>homeRow(item(p))).join('')}</div>`:empty('tick',e,'')}</section>`;
+  return `<section class="quad">${pbox('عند معين',req.length,waiting.length?waiting.length+' بانتظار الإعداد':'',waiting.length?'warn':'')}${pbox('جاهزة للتحويل',ready.length,'')}${pbox('في مراجعة الموظف',qa.length,'')}${pbox('عروض أعدّها معين',made.length,'')}</section>
+  ${sec('الطلبات',req,'لا طلبات')}${sec('فرصي بلا طلب',mine,'لا فرص')}${qa.length?sec('في مراجعة الموظف',qa,''):''}
+  ${made.length?`<section class="panel s12" style="margin-top:16px"><h3>عروض أعدّها معين<small>${made.length}</small></h3><div class="hlist">${made.flatMap(p=>(p.atts||[]).filter(a=>a.by==='معين').map(a=>`<div class="hl-row act"><span class="aico2">${ic('brief')}</span><span class="hl-b"><b>${esc(a.name)}</b><span>${esc(p.title)}${a.at?' · '+esc(fmtD(a.at)):''}</span></span><button class="btn xs ghost" data-act="att-open" data-id="${esc(a.id)}">فتح</button></div>`)).join('')}</div></section>`:''}`;
+};
 VIEWS.cal=function(){
   if(!PMO())return VIEWS.follow();
   const all=S.cal.slice(),F=UI.calF||'all';
