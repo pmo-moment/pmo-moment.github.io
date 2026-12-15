@@ -945,6 +945,7 @@ body.simple .hero.cock h1,.hero.cock h1{font-size:32px;font-weight:700;line-heig
 .cc .cl{font-size:11.5px;color:var(--fg-2);text-align:center;line-height:1.25;padding-top:4px;overflow-wrap:anywhere}
 .cc .cl.bad{color:var(--bad);font-weight:700}
 #hlist{scroll-margin-top:84px}
+.fnote.bad{color:var(--bad)}.hl-row.act .btn{flex:none}input[type=file]{font:inherit;font-size:14px;max-width:100%}
 .hl-wrap{display:flex;align-items:center;position:relative}.hl-wrap>.hl-row{flex:1;min-width:0}.hl-wrap>.hl-row .chev{display:none}.hl-act{flex:none;margin-inline-end:14px;min-height:40px;padding:6px 14px}
 .hl-wrap+.hl-row::before,.hl-row+.hl-wrap::before,.hl-wrap+.hl-wrap::before{content:"";position:absolute;top:0;inset-inline-start:37px;inset-inline-end:0;border-top:.5px solid var(--sep)}
 
@@ -1250,8 +1251,8 @@ function setPreview(v){PREVIEW=v||'';if(PREVIEW)lsSet('tm-preview',PREVIEW);else
 function togglePreview(){setPreview(REAL_PMO()?(PREVIEW===''?'شريك':PREVIEW==='شريك'?'موظف':''):(PREVIEW?'':'موظف'))}
 function setAuth(tok,user){AUTH.token=tok||'';AUTH.user=user||null;if(tok&&user){lsSet('tm-token',tok);lsSet('tm-user',JSON.stringify(user));lsSet('tm-me',user.name);lsSet('tm-author',user.name);ME={name:user.name}}else{lsDel('tm-token');lsDel('tm-user');ME=null}}
 function logout(){PREVIEW='';lsDel('tm-preview');try{Object.keys(localStorage).filter(k=>k.indexOf('tm-data-')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}setAuth('',null);COLS.forEach(c=>S[c]=[]);CAN_KNOWN=false;render()}
-async function apiPost(payload,tries){const body=JSON.stringify(Object.assign({token:AUTH.token},payload));let last=null;
-  for(let i=0;i<(tries||3);i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),45000);
+async function apiPost(payload,tries,ms){const body=JSON.stringify(Object.assign({token:AUTH.token},payload));let last=null;
+  for(let i=0;i<(tries||3);i++){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||45000);
     try{const r=await fetch(API,{method:'POST',body,signal:ac.signal,cache:'no-store'});const txt=await r.text();
       try{return JSON.parse(txt)}catch(_){last=new Error('bad-json');console.warn('api non-json',r.status,txt.slice(0,200))}}
     catch(e){last=e;console.warn('api error',e&&e.name,e&&e.message)}
@@ -1404,7 +1405,7 @@ function normalizeLive(T){
   tab('القرارات').filter(r=>r['القرار']).forEach(r=>D.decisions.push({id:lid('de',r['القرار'],seen),title:r['القرار'],date:ldate(r['تاريخ القرار']),owner:person(r['المسؤول']),status:lenum('dstat',r['الحالة'],'doing'),follow:ldate(r['موعد المتابعة']),context:r['السياق'],project:(byTitle[(r['المشروع']||'').trim()]||{}).id||'',demo:lbool(r['تجريبي'])}));
   tab('الملاحظات').filter(r=>r['النص']).forEach((r,i)=>D.notes.push({id:'nt-'+i+'-'+lid('n',r['النص']+r['الوقت'],seen),at:ldt(r['الوقت']),project:(byTitle[(r['المشروع']||'').trim()]||{}).id||'',kind:/قرار/.test(r['النوع'])?'decision':'note',text:r['النص'],author:r['الكاتب'],to:(r['إلى']||'').trim()}));
   tab('الرادار').filter(r=>r['المنافسة']).forEach(r=>D.radar.push({id:lid('rd',(r['الرقم المرجعي']||'')+r['المنافسة'],seen),ref:r['الرقم المرجعي'],src:r['المصدر'],agency:r['الجهة'],title:r['المنافسة'],type:r['النوع'],sector:r['القطاع'],cls:lenum('rcls',r['التصنيف'],'decide'),pub:ldate(r['تاريخ النشر']),due:ldate(r['آخر موعد']),dueAt:ldt(r['آخر موعد']),dur:r['مدة العقد'],fee:lnum(r['الكراسة']),guar:r['الضمان الابتدائي'],method:r['طريقة التقديم'],link:/^https?:\/\//i.test(r['الرابط']||'')?r['الرابط']:'',read:r['القراءة'],pmoNote:r['ملاحظات مدير المشاريع']||'',status:lenum('rstat',r['الحالة'],'new'),decision:r['القرار'],owner:person(r['المسؤول']),updatedAt:upd(r['آخر تحديث'])}));
-  tab('خط العروض 2027').filter(r=>r['العرض']).forEach(r=>D.pipeline.push({id:lid('pp',r['العرض'],seen),agency:r['الجهة'],title:r['العرض'],ctype:r['نوع العقد'],value:lnum(r['القيمة']),quarter:lquarter(r['الربع']),status:lenum('pstat2',r['الحالة'],'draft'),sentAt:ldate(r['تاريخ التقديم']),signedAt:ldate(r['تاريخ التوقيع']),src:r['المصدر'],owner:person(r['المسؤول']),notes:r['ملاحظات'],fin:r['المراجعة المالية'],rel:r['مراجعة العلاقات'],board:r['قرار المجلس'],approval:r['الاعتماد النهائي'],updatedAt:upd(r['آخر تحديث']),stage:r['المرحلة'],contact:r['جهة الاتصال'],channel:r['قناة الإرسال'],lastContact:ldate(r['آخر تواصل']),nextAt:ldate(r['المتابعة القادمة']),link:/^https?:/i.test(r['رابط العرض']||'')?r['رابط العرض']:'',reason:r['سبب الفوز أو الخسارة'],pred:r['توقع مشفوح'],award:ldate(r['موعد الترسية']),ready:String(r['جاهزية التقديم']||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean),ownerName:(r['المسؤول']||'').trim()}));
+  tab('خط العروض 2027').filter(r=>r['العرض']).forEach(r=>D.pipeline.push({id:lid('pp',r['العرض'],seen),agency:r['الجهة'],title:r['العرض'],ctype:r['نوع العقد'],value:lnum(r['القيمة']),quarter:lquarter(r['الربع']),status:lenum('pstat2',r['الحالة'],'draft'),sentAt:ldate(r['تاريخ التقديم']),signedAt:ldate(r['تاريخ التوقيع']),src:r['المصدر'],owner:person(r['المسؤول']),notes:r['ملاحظات'],fin:r['المراجعة المالية'],rel:r['مراجعة العلاقات'],board:r['قرار المجلس'],approval:r['الاعتماد النهائي'],updatedAt:upd(r['آخر تحديث']),stage:r['المرحلة'],contact:r['جهة الاتصال'],channel:r['قناة الإرسال'],lastContact:ldate(r['آخر تواصل']),nextAt:ldate(r['المتابعة القادمة']),link:/^https?:/i.test(r['رابط العرض']||'')?r['رابط العرض']:'',reason:r['سبب الفوز أو الخسارة'],pred:r['توقع مشفوح'],award:ldate(r['موعد الترسية']),ready:String(r['جاهزية التقديم']||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean),ownerName:(r['المسؤول']||'').trim(),prep:(r['حالة التجهيز']||'').trim(),atts:String(r['المرفقات']||'').split(';').filter(Boolean).map(x=>{const [name,id,by,at]=x.split('|');return {name:name||'ملف',id:id||'',by:by||'',at:at||''}}),review:(r['مراجعة الشريك']||'').trim(),submitter:(r['المقدِّم']||'').trim()}));
   tab('سجل التواصل').filter(r=>r['الفرصة']).forEach((r,i)=>D.logs.push({id:'lg'+i,at:ldt(r['الوقت']),atD:ldate(r['الوقت']),title:(r['الفرصة']||'').trim(),by:r['المسؤول'],channel:r['القناة'],summary:r['الملخص'],next:r['الخطوة التالية'],nextAt:ldate(r['موعدها'])}));
   tab('الأدوار والمسؤوليات').filter(r=>r['البند']).forEach(r=>D.roles.push({id:lid('rl',r['البند'],seen),title:r['البند'],kind:r['النوع']||'عليّ',cad:r['التكرار']||'',status:r['الحالة']||'مقترح',approval:r['الاعتماد'],note:r['ملاحظة']}));
   tab('كالندر 2027').filter(r=>r['الفعالية أو المشروع']).forEach((r,i)=>D.cal.push({id:'cal'+i,title:r['الفعالية أو المشروع'],month:r['الشهر'],q:r['الربع'],start:ldate(r['البداية']),end:ldate(r['النهاية']),type:r['النوع'],owner:r['الجهة الحكومية أو المالك'],org:r['المنظم'],city:r['المدينة'],venue:r['المكان'],dstat:r['حالة الموعد'],sector:r['عميل أو قطاع مرتبط'],mash:r['في سجل مشفوح'],offer:r['العرض الفني'],winFrom:ldate(r['نافذة الإرسال من']),winTo:ldate(r['نافذة الإرسال إلى']),sendBy:ldate(r['آخر موعد للإرسال']),src:r['المصدر'],link:/^https?:\/\//i.test(r['الرابط']||'')?r['الرابط']:'',notes:r['ملاحظات'],checked:ldate(r['آخر تحقق']),resp:r['المسؤول'],decision:r['القرار'],nextAt:ldate(r['المتابعة القادمة'])}));
@@ -1945,8 +1946,8 @@ function openFile(col,id){
   if(col==='pipeline'){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const r=radarOf(p),sc=r?scoreRadar(r):scoreLead(p),d=deadlineOf(p);
     const nt=String(p.notes||''),tok=k=>((nt.match(new RegExp(k+':\\s*([^·]+)'))||[])[1]||'').trim(),isTok=/^الموعد:|^آخر موعد/.test(nt),link=r?safeUrl(r.link):'';
     h=head('ملف الفرصة',p.title,esc(p.agency||''))+`<div class="sheet-b">${gaugeLite(sc)}${PMO()&&(isPrep(p)||isWait(p))?readyHtml(p):''}${facts([['القيمة',PMO()&&p.value?M(p.value):''],['نوع العقد',esc(p.ctype||'')],['الربع',p.quarter?qLabel(p.quarter):''],['الموعد',esc(tok('الموعد'))],['ما نبيعه',esc(tok('نبيع'))],['القناة',esc(tok('القناة'))],['المصدر',esc(p.src||'')],['آخر موعد للتقديم',d?esc(dueInfo(d).t):''],['الكراسة',r&&r.fee!=null?NF.format(r.fee)+' ر.س':''],['مدة العقد',r?esc(r.dur||''):''],['طريقة التقديم',r?esc(r.method||''):''],['الضمان الابتدائي',r?esc(r.guar||''):'']])}
-      ${r&&r.read?`<p class="fnote">${esc(r.read)}</p>`:(p.notes&&!isTok?`<p class="fnote">${esc(p.notes)}</p>`:'')}${p.rel?`<div class="three" style="margin-top:12px">${rev('المدخل المقترح',p.rel)}</div>`:''}${r?pmoExtra(r):''}${saleFacts(p)}${activityHtml(p)}</div>
-      <div class="sheet-f"><div class="r">${saleActs(p)}${staffActs(p)}${pmoOfferBtn(p)}${link?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`}
+      ${r&&r.read?`<p class="fnote">${esc(r.read)}</p>`:(p.notes&&!isTok?`<p class="fnote">${esc(p.notes)}</p>`:'')}${p.rel?`<div class="three" style="margin-top:12px">${rev('المدخل المقترح',p.rel)}</div>`:''}${r?pmoExtra(r):''}${prepHtml(p)}${saleFacts(p)}${activityHtml(p)}</div>
+      <div class="sheet-f"><div class="r">${saleActs(p)}${prepActs(p)}${pmoOfferBtn(p)}${link?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`}
   else if(col==='radar'){const r=S.radar.find(x=>x.ref===id||x.id===id);if(!r)return;const sc=scoreRadar(r),link=safeUrl(r.link),st=(RSTAT[r.status]||[''])[0];
     h=head('ملف المنافسة',r.title,esc(r.agency||''))+`<div class="sheet-b">${gaugeLite(sc)}${facts([['النوع',esc(r.type||'')],['القطاع',esc(r.sector||'')],['التصنيف',(RCLS[r.cls]||[''])[0]],['آخر موعد',esc(dueTxt(r))],['مدة العقد',esc(r.dur||'')],['الكراسة',r.fee!=null?NF.format(r.fee)+' ر.س':''],['الضمان الابتدائي',esc(r.guar||'')],['طريقة التقديم',esc(r.method||'')],['الرقم المرجعي',esc(r.ref||'')],['المصدر',esc(r.src||'')],['الحالة',bdOpen(r)?'':st],['الموظف المسؤول',r.status==='go'?esc(pName(r.owner)||''):'']])}${r.read?`<p class="fnote">${esc(r.read)}</p>`:''}${pmoExtra(r)}${r.decision?`<p class="muted sm">${esc(r.decision)}</p>`:''}</div>
       <div class="sheet-f"><div class="r">${pmoOfferBtn(r)}${FIN()&&bdOpen(r)?`<button class="btn primary" data-act="assign-open" data-col="radar" data-id="${esc(r.ref)}">تقديم</button><button class="btn ghost" data-act="exclude-open" data-col="radar" data-id="${esc(r.ref)}">استبعاد</button>`:''}${FIN()&&r.status==='out'&&(dTo(r.due)==null||dTo(r.due)>=0)?`<button class="btn primary" data-act="rd-restore" data-id="${esc(r.ref)}">إعادة</button>`:''}${link?`<a class="btn ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`}
@@ -1982,14 +1983,71 @@ const isOpenSale=p=>!['مغلق','ملغي','اعتذرنا'].includes(stageOf(p
 const pmoExtra=r=>PMO()&&r&&r.pmoNote?`<p class="fnote">${esc(r.pmoNote)}</p>`:'';
 const pmoOfferBtn=x=>{if(!PMO())return '';const o=offerFor(x);return o?`<a class="btn ghost" href="${esc(safeUrl(o.link))}" target="_blank" rel="noopener noreferrer">${ic('brief')}العرض الجاهز</a>`:''};
 const sentBy=p=>((String(p.approval||'').match(/^أُرسل · ([^·]+)/)||[])[1]||'').trim();
-const myTask=p=>!FIN()&&isPrep(p)&&!!AUTH.user&&ownerTxt(p)===AUTH.user.name;
-const staffActs=p=>myTask(p)?`<button class="btn primary" data-act="staff-sent-open" data-id="${esc(p.id)}">${ic('check')}تم التقديم</button>`:'';
-function openStaffSent(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!myTask(p))return;MODAL={col:'__staffsent',id};
+const PREP_L={'بانتظار المراجعة':['بانتظار مراجعة الشريك','warn'],'أُعيد للموظف':['أُعيد للموظف','bad'],'جاهز للتقديم':['جاهز للتقديم','ok'],'قُدّم':['قُدّم','ok']};
+const meName=()=>AUTH.user?AUTH.user.name:'';
+const assignerOf=p=>((String(p.approval||'').match(/^تقديم · [^·]+ · ([^·]+) ·/)||[])[1]||'').trim();
+const holderOf=p=>!isPrep(p)?'':p.prep==='بانتظار المراجعة'?(assignerOf(p)||'الشريك'):p.prep==='جاهز للتقديم'?(p.submitter||ownerTxt(p)):ownerTxt(p);
+const canPrep=p=>!FIN()&&isPrep(p)&&ownerTxt(p)===meName()&&p.prep!=='بانتظار المراجعة'&&p.prep!=='جاهز للتقديم';
+const canSubmit=p=>isPrep(p)&&p.prep==='جاهز للتقديم'&&(FIN()||p.submitter===meName());
+const canReview=p=>FIN()&&isPrep(p)&&p.prep==='بانتظار المراجعة';
+const canRecall=p=>!FIN()&&isPrep(p)&&ownerTxt(p)===meName()&&(p.prep==='بانتظار المراجعة'||p.prep==='جاهز للتقديم');
+const RECALL_R=['تعديل','مراجعة','لم يتم إرفاق العرض'];
+const rowAct=p=>canPrep(p)?{a:'prep-open',l:p.prep==='أُعيد للموظف'?'تعديل العرض':'تم تجهيز العرض'}:canReview(p)?{a:'review-open',l:'مراجعة العرض'}:canSubmit(p)?{a:'submit-open',l:'تم التقديم'}:canRecall(p)?{a:'recall-open',l:'استعادة العرض',g:1}:null;
+const prepActs=p=>{const a=rowAct(p);return a?`<button class="btn ${a.g?'ghost':'primary'}" data-act="${a.a}" data-id="${esc(p.id)}">${a.g?'':ic('check')}${a.l}</button>`:''};
+const prepLine=p=>{const L=PREP_L[p.prep];if(FIN())return holderOf(p)?'عند '+holderOf(p)+(L&&p.prep!=='قُدّم'?' · '+L[0]:''):'بلا موظف مسؤول';const by=assignerOf(p);return [by?'أسندها '+by:'',L?L[0]+(p.prep==='جاهز للتقديم'&&p.submitter?' · يقدّمه '+p.submitter:''):''].filter(Boolean).join(' · ')};
+const blinkDot=t=>`<span class="blink" role="img" aria-label="${esc(t)}" title="${esc(t)}"></span>`;
+const attHtml=p=>(p.atts||[]).length?`<div class="hlist" style="margin-top:12px">${p.atts.map(a=>`<div class="hl-row act"><span class="aico2">${ic('brief')}</span><span class="hl-b"><b>${esc(a.name)}</b><span>${[a.by,a.at?fmtD(a.at):''].filter(Boolean).map(esc).join(' · ')}</span></span><button class="btn xs ghost" data-act="att-open" data-id="${esc(a.id)}">فتح</button>${PMO()?`<a class="btn xs ghost" href="https://drive.google.com/file/d/${esc(a.id)}/view" target="_blank" rel="noopener noreferrer">Drive</a>`:''}</div>`).join('')}</div>`:'';
+const prepHtml=p=>{const L=PREP_L[p.prep];if(!L&&!(p.atts||[]).length)return '';return `${L&&isPrep(p)?`<p class="muted sm" style="margin:10px 0 0">${pill(L[0],L[1])} <span>عند ${esc(holderOf(p))}</span></p>`:''}${p.review?`<p class="fnote ${p.prep==='أُعيد للموظف'?'bad':''}">${esc(p.review)}</p>`:''}${attHtml(p)}`};
+const ATT_INLINE=['application/pdf','image/png','image/jpeg'],ATT_EXT=/\.(pdf|docx?|pptx?|xlsx?|png|jpe?g)$/i;
+const readB64=f=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(f)});
+function openPrep(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canPrep(p))return;MODAL={col:'__prep',id};
+  openModal(`<div class="sheet-h"><div><div class="eyebrow">تجهيز العرض</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
+  <form class="sheet-b" id="prF0" novalidate><input type="hidden" id="prId" value="${esc(p.id)}">${p.prep==='أُعيد للموظف'&&p.review?`<p class="fnote bad" style="margin:0 0 12px">${esc(p.review)}</p>`:''}${attHtml(p)}<div class="form" style="margin-top:12px">
+    <div class="f full"><label class="fl" for="prF">المرفقات</label><input id="prF" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg"></div>
+    <div class="f full"><label class="fl" for="prN">ملاحظة للشريك</label><textarea id="prN" rows="2" maxlength="500"></textarea></div>
+  </div><p class="err" id="prErr" hidden></p></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="prep-save" data-id="${esc(p.id)}">${ic('check')}تم تجهيز العرض</button></div></div>`,true)}
+async function prepSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const inp=$('#prF'),files=inp?[...inp.files]:[],note=(($('#prN')||{}).value||'').trim(),err=$('#prErr'),btn=document.querySelector('[data-act="prep-save"]');
+  const fail=t=>{if(err){err.textContent=t;err.hidden=false}if(btn)btn.disabled=false};
+  if(!files.length&&!(p.atts||[]).length)return fail('أرفق العرض');
+  const big=files.find(f=>f.size>10*1024*1024);if(big)return fail('الملف أكبر من 10 ميجا: '+big.name);
+  const badT=files.find(f=>!ATT_EXT.test(f.name));if(badT)return fail('نوع غير مسموح: '+badT.name);
+  if(btn)btn.disabled=true;const added=[];
+  for(let i=0;i<files.length;i++){const f=files[i];toast(`جارٍ رفع ${i+1} من ${files.length}…`);let j=null;
+    try{j=await apiPost({kind:'attach',opportunity:p.title,name:f.name,mime:f.type||'application/octet-stream',data:await readB64(f)},1,240000)}catch(e){return fail(apiErrTxt(e))}
+    if(!j||!j.ok){if(j&&j.code==='auth'){logout();return}return fail((j&&j.error)||'لم يُرفع '+f.name)}
+    added.push({name:f.name,id:j.id,by:bdBy(),at:isoToday()})}
+  bdPost({kind:'prep-done',opportunity:p.title,note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'بانتظار المراجعة',atts:(p.atts||[]).concat(added)}));if(btn)btn.disabled=false}
+function openReview(id){if(!FIN())return;const p=S.pipeline.find(x=>x.id===id);if(!p)return;MODAL={col:'__review',id};const names=[...new Set([bdBy()].concat(S.users.filter(u=>u.status!=='موقوف').map(u=>u.name)).filter(Boolean))];
+  openModal(`<div class="sheet-h"><div><div class="eyebrow">مراجعة العرض</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}${ownerTxt(p)?' · '+esc(ownerTxt(p)):''}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
+  <form class="sheet-b" id="rvF" novalidate><input type="hidden" id="rvId" value="${esc(p.id)}">${attHtml(p)||`<p class="muted sm">لا مرفقات</p>`}<div class="form" style="margin-top:12px">
+    <div class="f full"><label class="fl" for="rvN">ملاحظات</label><textarea id="rvN" rows="3" maxlength="500"></textarea></div>
+    <div class="f"><label class="fl" for="rvS">من يقدّم</label><select id="rvS">${names.map(x=>`<option ${x===bdBy()?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+  </div><p class="err" id="rvErr" hidden></p></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="review-save" data-v="return" data-id="${esc(p.id)}">إعادة للموظف</button><button class="btn primary" data-act="review-save" data-v="approve" data-id="${esc(p.id)}">${ic('check')}تم</button></div></div>`,true)}
+function reviewSave(id,action){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const note=(($('#rvN')||{}).value||'').trim(),sub=($('#rvS')||{}).value||bdBy(),err=$('#rvErr');
+  if(action==='return'&&!note){if(err){err.textContent='اكتب الملاحظة';err.hidden=false}return}
+  bdPost({kind:'review',opportunity:p.title,action,note,submitter:sub},()=>bdPending('pipeline',x=>x.id===p.id,action==='return'?{prep:'أُعيد للموظف',review:note+' · '+bdBy()}:{prep:'جاهز للتقديم',submitter:sub,review:'تم'+(note?' · '+note:'')+' · '+bdBy()}))}
+function openSubmit(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canSubmit(p))return;MODAL={col:'__submit',id};
   openModal(`<div class="sheet-h"><div><div class="eyebrow">تم التقديم</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
-  <div class="sheet-b"><div class="kv"><div><span>آخر موعد</span><b>${esc(dueInfo(deadlineOf(p)).t)}</b></div><div><span>تاريخ التقديم</span><b>${esc(fmtD(isoToday()))}</b></div></div></div>
-  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="staff-sent" data-id="${esc(p.id)}">تأكيد</button></div></div>`,true)}
-function staffSentSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;
-  bdPost({kind:'staff-sent',opportunity:p.title},()=>bdPending('pipeline',x=>x.id===p.id,{stage:'أُرسل',status:'sent',sentAt:isoToday(),approval:'أُرسل · '+AUTH.user.name+' · '+fmtD(isoToday())}))}
+  <div class="sheet-b"><div class="kv"><div><span>آخر موعد</span><b>${esc(dueInfo(deadlineOf(p)).t)}</b></div><div><span>تاريخ التقديم</span><b>${esc(fmtD(isoToday()))}</b></div></div>${attHtml(p)}</div>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="submit-save" data-id="${esc(p.id)}">تأكيد</button></div></div>`,true)}
+function submitSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;
+  bdPost({kind:'submit',opportunity:p.title},()=>bdPending('pipeline',x=>x.id===p.id,{stage:'أُرسل',status:'sent',sentAt:isoToday(),prep:'قُدّم',approval:'أُرسل · '+bdBy()+' · '+fmtD(isoToday())}))}
+function openRecall(id){const p=S.pipeline.find(x=>x.id===id);if(!p||!canRecall(p))return;MODAL={col:'__recall',id};
+  openModal(`<div class="sheet-h"><div><div class="eyebrow">استعادة العرض</div><h2>${esc(p.title)}</h2><p class="muted sm" style="margin:4px 0 0">${esc(p.agency||'')}</p></div><button class="icon-btn" data-act="close" aria-label="إغلاق">${ic('x')}</button></div>
+  <form class="sheet-b" id="rcF" novalidate><div class="form">
+    <div class="f"><label class="fl" for="rcR">السبب</label><select id="rcR">${RECALL_R.map(r=>`<option>${r}</option>`).join('')}</select></div>
+    <div class="f full"><label class="fl" for="rcN">ملاحظة</label><input id="rcN" type="text" maxlength="300"></div>
+  </div></form>
+  <div class="sheet-f"><div class="r"><button class="btn ghost" data-act="close">إلغاء</button><button class="btn primary" data-act="recall-save" data-id="${esc(p.id)}">استعادة</button></div></div>`,true)}
+function recallSave(id){const p=S.pipeline.find(x=>x.id===id);if(!p)return;const reason=($('#rcR')||{}).value||'تعديل',note=(($('#rcN')||{}).value||'').trim();
+  bdPost({kind:'recall',opportunity:p.title,reason,note},()=>bdPending('pipeline',x=>x.id===p.id,{prep:'',submitter:''}))}
+async function attOpen(id){const w=window.open('','_blank');toast('جارٍ فتح الملف…');let j=null;
+  try{j=await apiPost({kind:'file',id},1,120000)}catch(e){if(w)w.close();toast(apiErrTxt(e),1);return}
+  if(!j.ok){if(w)w.close();toast(j.error||'تعذّر فتح الملف',1);return}
+  const inline=ATT_INLINE.includes(j.mime),bin=atob(j.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u8],{type:inline?j.mime:'application/octet-stream'}));
+  if(inline&&w)w.location=url;else{if(w)w.close();const a=document.createElement('a');a.href=url;a.download=String(j.name||'file').replace(/[\/\\]/g,'_');document.body.appendChild(a);a.click();a.remove()}}
 const offerFor=p=>S.offers.find(o=>o.link&&p.agency&&o.agency&&(p.agency.includes(o.agency)||o.agency.includes(p.agency)));
 const logsFor=t=>S.logs.filter(l=>l.title===t).sort((a,b)=>(b.at||0)-(a.at||0));
 const ownerTxt=p=>p.ownerName||pName(p.owner)||'';
@@ -2039,7 +2097,7 @@ const deadlineOf=p=>{const r=radarOf(p);if(r&&r.due)return r.due;if(p.nextAt&&is
 const isLeadStage=p=>['اكتشاف','تأكد','اتصال'].includes(stageOf(p));
 const isPrep=p=>stageOf(p)===TRK_PREP,isWait=p=>TRK_WAIT.includes(stageOf(p)),isWon=p=>TRK_WON.includes(stageOf(p)),isLost=p=>stageOf(p)==='ملغي';
 const closeIn=p=>{const d=deadlineOf(p);return d?dTo(d):null};
-function trk(){const me=bdBy(),mine=p=>ownerTxt(p)===me;
+function trk(){const me=bdBy(),mine=p=>ownerTxt(p)===me||(!!p.submitter&&p.submitter===me);
   const prep=S.pipeline.filter(isPrep),wait=S.pipeline.filter(isWait),won=S.pipeline.filter(isWon),lost=S.pipeline.filter(isLost);
   const sent=S.pipeline.filter(p=>p.sentAt||isWait(p)||isWon(p)||isLost(p));
   const near=prep.filter(p=>{const n=closeIn(p);return n!=null&&n>=0&&n<=3}),late=prep.filter(p=>{const n=closeIn(p);return n!=null&&n<0});
@@ -2056,7 +2114,7 @@ const trkLine=p=>{const st=stageOf(p);if(isPrep(p)){const n=closeIn(p);return n=
 const trkCard=p=>{const fin=FIN(),n=closeIn(p),cls=isPrep(p)?(n!=null&&n<=3?'bad':n!=null&&n<=7?'warn':''):(p.award&&dTo(p.award)<0?'warn':''),o=ownerTxt(p),r=radarOf(p),link=r?safeUrl(r.link):safeUrl(p.link);
   return `<div class="dcard click ${cls}" data-act="file" data-col="pipeline" data-id="${esc(p.id)}"><div class="dc-top"><span class="kind">${urgDot(isPrep(p)?deadlineOf(p):(p.award||p.nextAt))}${esc(p.agency||'')}</span>${pill(isPrep(p)?'قيد الإعداد':'في انتظار الترسية',isPrep(p)?'warn':'info')}</div>
     <button class="dc-t" data-act="file" data-col="pipeline" data-id="${esc(p.id)}">${esc(p.title)}</button>
-    <span class="dc-s">${isWait(p)&&p.sentAt?'قدّمها '+esc(sentBy(p)||o||'')+' · '+esc(fmtD(p.sentAt)):o?'الموظف المسؤول: '+esc(o):'بلا موظف مسؤول'}</span>
+    <span class="dc-s">${isWait(p)&&p.sentAt?'قدّمها '+esc(sentBy(p)||o||'')+' · '+esc(fmtD(p.sentAt)):isPrep(p)&&PREP_L[p.prep]?'عند '+esc(holderOf(p))+' · '+PREP_L[p.prep][0]:o?'الموظف المسؤول: '+esc(o):'بلا موظف مسؤول'}</span>
     <span class="dc-s ${cls}">${esc(trkLine(p))}</span>
     <div class="acts">${fin?(isPrep(p)?`<button class="btn xs primary" data-act="sent-open" data-id="${esc(p.id)}">أُرسل العرض</button>`:`<button class="btn xs primary" data-act="stage-set" data-v="تعميد" data-id="${esc(p.id)}">تم القبول</button><button class="btn xs ghost" data-act="stage-set" data-v="ملغي" data-id="${esc(p.id)}">لم نقبل</button>`):''}${link?`<a class="btn xs ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ic('link')}المنافسة</a>`:''}</div></div>`};
 const rdCard=(r,sc)=>{const n=dTo(r.due),cls=n!=null&&n<=3?'bad':n!=null&&n<=7?'warn':sc.l[1],link=safeUrl(r.link);
@@ -2124,7 +2182,7 @@ const saleFacts=p=>{const fin=FIN(),st=stageOf(p),d=deadlineOf(p);return `<div c
   ${logsFor(p.title).length?`<h4 class="sub">السجل · ${logsFor(p.title).length}</h4><ul class="facts">${logsFor(p.title).slice(0,8).map(l=>`<li><span>${esc(l.atD||'')} · ${esc(l.by||'')}${l.channel?' · '+esc(l.channel):''} — ${esc(l.summary||'')}</span></li>`).join('')}</ul>`:''}`:''}`};
 const saleActs=p=>{if(!FIN())return '';let b='';
   if(isLeadStage(p))b=`<button class="btn primary" data-act="assign-open" data-col="pipeline" data-id="${esc(p.id)}">تقديم</button><button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">استبعاد</button>`;
-  else if(isPrep(p))b=`<button class="btn primary" data-act="sent-open" data-id="${esc(p.id)}">أُرسل العرض</button><button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">استبعاد</button>`;
+  else if(isPrep(p))b=`${canReview(p)||canSubmit(p)?'':`<button class="btn primary" data-act="sent-open" data-id="${esc(p.id)}">أُرسل العرض</button>`}<button class="btn ghost" data-act="exclude-open" data-col="pipeline" data-id="${esc(p.id)}">استبعاد</button>`;
   else if(isWait(p))b=`<button class="btn primary" data-act="stage-set" data-v="تعميد" data-id="${esc(p.id)}">تم القبول</button><button class="btn ghost" data-act="stage-set" data-v="ملغي" data-id="${esc(p.id)}">لم نقبل</button>`;
   return b+`<button class="btn ghost" data-act="sale-edit" data-id="${esc(p.id)}">تعديل</button>`};
 
@@ -2212,36 +2270,37 @@ function chaseData(){const wait=S.pipeline.filter(isWait),leads=S.pipeline.filte
 function roleStats(){const R=S.roles||[];return {mine:R.filter(r=>r.kind==='عليّ').length,get:R.filter(r=>r.kind==='لي').length,approved:R.filter(r=>r.status==='معتمد').length,pending:R.filter(r=>r.status==='مقترح').length,decide:R.filter(r=>r.status==='للقرار').length}}
 function homeModel(){
   const T=trk(),pm=PMO(),fin=FIN(),items=[];
-  const add=(k,col,id,title,sub,due,inactive)=>items.push({k,col,id,title,sub,due,n:due?dTo(due):null,inactive:!!inactive});
+  const add=(k,col,id,title,sub,due,inactive,pp)=>items.push({k,col,id,title,sub,due,n:due?dTo(due):null,inactive:!!inactive,pp:pp||null});
   const earliest=(...ds)=>ds.filter(Boolean).sort((a,b)=>pd(a)-pd(b))[0]||'';
   const own=p=>ownerTxt(p)?'الموظف المسؤول: '+ownerTxt(p):'بلا موظف مسؤول';
-  (fin?T.prep:T.myPrep).forEach(p=>{const m=String(p.approval||'').match(/^تقديم · [^·]+ · ([^·]+) ·/);add('prep','pipeline',p.id,p.title,[p.agency,fin?own(p):(m?'أسندها '+m[1].trim():''),!fin&&lastAct(p)?'آخر تحديث '+lastAct(p):''].filter(Boolean).join(' · '),deadlineOf(p))});
-  (fin?T.wait:T.myWait).forEach(p=>add('wait','pipeline',p.id,p.title,[p.agency,p.sentAt?'قدّمها '+(sentBy(p)||ownerTxt(p))+' · '+fmtD(p.sentAt):'بانتظار الترسية'].filter(Boolean).join(' · '),earliest(p.nextAt,p.award)));
+  (fin?T.prep:T.myPrep).forEach(p=>add('prep','pipeline',p.id,p.title,[p.agency,prepLine(p),!fin&&lastAct(p)?'آخر تحديث '+lastAct(p):''].filter(Boolean).join(' · '),deadlineOf(p),0,p));
+  (fin?T.wait:T.myWait).forEach(p=>add('wait','pipeline',p.id,p.title,[p.agency,p.sentAt?'قدّمها '+(sentBy(p)||ownerTxt(p))+' · '+fmtD(p.sentAt):'بانتظار الترسية'].filter(Boolean).join(' · '),earliest(p.nextAt,p.award),0,p));
   if(fin)T.openRadar.forEach(r=>add('avail','radar',r.ref,r.title,[r.agency,r.fee!=null?'الكراسة '+NF.format(r.fee)+' ر.س':''].filter(Boolean).join(' · '),r.due));
   if(pm)chaseData().leads.filter(p=>p.nextAt).forEach(p=>add('lead','pipeline',p.id,p.title,[p.agency,'متابعة'].filter(Boolean).join(' · '),p.nextAt));
   if(pm)S.projects.filter(p=>!projDone(p)&&p.due).forEach(p=>add('proj','project',p.id,p.title,p.client||'',p.due));
   if(fin){T.won.forEach(p=>add('won','pipeline',p.id,p.title,[p.agency,p.reason].filter(Boolean).join(' · '),'',1));T.lost.forEach(p=>add('lost','pipeline',p.id,p.title,[p.agency,p.reason].filter(Boolean).join(' · '),'',1))}
   return {T,pm,fin,items}}
 const WK=[['wk:late','متأخر',-1e9,-1],['wk:0','هذا الأسبوع',0,6],['wk:1','الأسبوع القادم',7,13],['wk:2','بعد أسبوعين',14,20],['wk:3','بعد 3 أسابيع',21,27]];
-const homePass=(x,F)=>{if(F==='all')return !x.inactive;if(F==='urgent')return !x.inactive&&x.n!=null&&x.n<=3;if(F.startsWith('wk:')){const w=WK.find(b=>b[0]===F);return !x.inactive&&x.n!=null&&w&&x.n>=w[2]&&x.n<=w[3]}return x.k===F};
+const homePass=(x,F)=>{if(F==='all')return !x.inactive;if(F==='review')return !!(x.pp&&canReview(x.pp));if(F==='act')return !!(x.pp&&rowAct(x.pp)&&!rowAct(x.pp).g);if(F.startsWith('who:')){const w=F.slice(4);return !!(x.pp&&!x.inactive&&(ownerTxt(x.pp)===w||x.pp.submitter===w||sentBy(x.pp)===w))}if(F==='urgent')return !x.inactive&&x.n!=null&&x.n<=3;if(F.startsWith('wk:')){const w=WK.find(b=>b[0]===F);return !x.inactive&&x.n!=null&&w&&x.n>=w[2]&&x.n<=w[3]}return x.k===F};
 const barsH=(rows,F,act='homef')=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,v,k])=>`<button class="cb ${F===k?'on':''}" data-act="${act}" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><span class="bl">${esc(l)}</span><span class="bt"><i style="width:${v?Math.max(2,v/mx*100):0}%"></i></span><b class="bv">${v}</b></button>`).join('')}</div>`};
 const colsV=(rows,F,act='homef')=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="cols">${rows.map(([l,v,k,bad])=>`<button class="cc ${F===k?'on':''}" data-act="${act}" data-v="${k}" aria-label="${esc(l)}: ${v}" title="${esc(l)}: ${v}"><b class="cv">${v||''}</b><span class="cct"><i style="height:${v?Math.max(3,v/mx*100):0}%"></i></span><span class="cl ${bad&&v?'bad':''}">${esc(l)}</span></button>`).join('')}</div>`};
 const barsT=rows=>`<div class="bars">${rows.map(([l,v,t])=>{const w=t?Math.min(100,v/t*100):0;return `<div class="cb static" role="img" aria-label="${esc(l)}: ${v} من ${t}"><span class="bl">${esc(l)}</span><span class="bt"><i style="width:${v?Math.max(2,w):0}%"></i></span><b class="bv">${v}<small> / ${t}</small></b></div>`}).join('')}</div>`;
 const homeRow=x=>{const urg=!x.inactive&&x.n!=null&&x.n<=3,a=x.col==='project'?`data-act="open-project" data-id="${esc(x.id)}"`:`data-act="file" data-col="${x.col}" data-id="${esc(x.id)}"`,pp=x.col==='pipeline'&&x.k==='prep'?S.pipeline.find(q=>q.id===x.id):null;
-  if(pp&&myTask(pp))return `<div class="hl-wrap">${homeRow(Object.assign({},x,{col:'_'}))}<button class="btn xs primary hl-act" data-act="staff-sent-open" data-id="${esc(x.id)}">تم التقديم</button></div>`.replace('data-act="file" data-col="_"','data-act="file" data-col="pipeline"');
+  const ra=pp?rowAct(pp):null;if(ra)return `<div class="hl-wrap">${homeRow(Object.assign({},x,{pp:null}))}<button class="btn xs ${ra.g?'ghost':'primary'} hl-act" data-act="${ra.a}" data-id="${esc(x.id)}">${ra.l}</button></div>`;
   return `<button class="hl-row" ${a}>${urg?urgDot(x.due):'<span class="dot0"></span>'}<span class="hl-b"><b>${esc(x.title)}</b>${x.sub?`<span>${esc(x.sub)}</span>`:''}</span>${x.due?`<span class="hl-d ${urg?'bad':''}">${esc(dueInfo(x.due).t)}</span>`:''}<span class="chev">${ic('left')}</span></button>`};
 const linkRow=(icon,title,sub,v,warn)=>`<button class="hl-row" data-act="go" data-v="${v}"><span class="aico2 ${warn?'warn':''}">${ic(icon)}</span><span class="hl-b"><b>${esc(title)}</b>${sub?`<span>${esc(sub)}</span>`:''}</span><span class="chev">${ic('left')}</span></button>`;
 function homeView(){
   const M=homeModel(),{T,pm,fin,items}=M,hr=new Date().getHours(),nm=AUTH.user?String(AUTH.user.name).split(' ')[0]:'';
   const active=items.filter(x=>!x.inactive),urgent=active.filter(x=>x.n!=null&&x.n<=3);
-  const segs=[['urgent','عاجل',urgent.length],['all','الكل',active.length]].concat(fin?[['prep','قيد الإعداد',T.prep.length],['wait','بانتظار الترسية',T.wait.length],['avail','المتاحة',T.openRadar.length]]:[['prep','قيد الإعداد',T.myPrep.length],['wait','أُرسلت',T.myWait.length]],pm?[['lead','المتابعة',items.filter(x=>x.k==='lead').length]]:[]);
-  const F=UI.homeF&&(segs.some(x=>x[0]===UI.homeF)||/^wk:|^won$|^lost$|^proj$/.test(UI.homeF))?UI.homeF:(urgent.length?'urgent':'all');
+  const nRev=T.prep.filter(canReview).length,nAct=active.filter(x=>x.pp&&rowAct(x.pp)&&!rowAct(x.pp).g).length;
+  const segs=[['urgent','عاجل',urgent.length],['all','الكل',active.length]].concat(fin?[['review','للمراجعة',nRev],['prep','قيد الإعداد',T.prep.length],['wait','بانتظار الترسية',T.wait.length],['avail','المتاحة',T.openRadar.length]]:[['act','مطلوب مني',nAct],['prep','قيد الإعداد',T.myPrep.length],['wait','أُرسلت',T.myWait.length]],pm?[['lead','المتابعة',items.filter(x=>x.k==='lead').length]]:[]);
+  const F=UI.homeF&&(segs.some(x=>x[0]===UI.homeF)||/^wk:|^who:|^won$|^lost$|^proj$/.test(UI.homeF))?UI.homeF:(fin&&nRev?'review':!fin&&nAct?'act':urgent.length?'urgent':'all');
   const list=items.filter(x=>homePass(x,F)).sort((a,b)=>(a.n==null)-(b.n==null)||(a.n-b.n));
-  const fLabel=(WK.find(w=>w[0]===F)||[])[1]||{won:'قُبلت',lost:'لم تُقبل',proj:'المشاريع'}[F]||'';
+  const fLabel=(WK.find(w=>w[0]===F)||[])[1]||{won:'قُبلت',lost:'لم تُقبل',proj:'المشاريع'}[F]||(F.startsWith('who:')?F.slice(4):'');
   const blinkLbl=urgent.length?`عاجلة ${urgDot(isoToday())}`:'عاجلة';
   const tiles=pm?[pbox('قيد الإعداد',T.prep.length,''),pbox('بانتظار الترسية',T.wait.length,''),pbox(blinkLbl,urgent.length,'متأخر أو خلال 3 أيام',urgent.length?'bad':''),pbox('نسبة القبول',T.won.length+T.lost.length?Math.round(T.won.length/(T.won.length+T.lost.length)*100)+'%':'—','')]
-    :fin?[pbox('قدّمنا',T.sent.length,bdPlan().proposals?'من '+bdPlan().proposals:''),pbox('بانتظار الترسية',T.wait.length,''),pbox('قيد الإعداد',T.prep.length,''),pbox(blinkLbl,urgent.length,'متأخر أو خلال 3 أيام',urgent.length?'bad':'')]
-    :[pbox('قيد الإعداد',T.myPrep.length,''),pbox(blinkLbl,urgent.length,'خلال 3 أيام',urgent.length?'bad':''),pbox('أُرسلت',T.myWait.length,'')];
+    :fin?[pbox('قدّمنا',T.sent.length,bdPlan().proposals?'من '+bdPlan().proposals:''),pbox('بانتظار الترسية',T.wait.length,''),pbox('قيد الإعداد',T.prep.length,nRev?nRev+' للمراجعة':'',nRev?'warn':''),pbox(blinkLbl,urgent.length,'متأخر أو خلال 3 أيام',urgent.length?'bad':'')]
+    :[pbox('قيد الإعداد',T.myPrep.length,nAct?nAct+' مطلوب مني':'',nAct?'warn':''),pbox(blinkLbl,urgent.length,'خلال 3 أيام',urgent.length?'bad':''),pbox('أُرسلت',T.myWait.length,'')];
   const weeks=WK.map(([k,l,a,b])=>[l,active.filter(x=>x.n!=null&&x.n>=a&&x.n<=b).length,k,k==='wk:late']);
   const stages=[['منافسات متاحة',T.openRadar.length,'avail'],['قيد الإعداد',T.prep.length,'prep'],['بانتظار الترسية',T.wait.length,'wait'],['قُبلت',T.won.length,'won'],['لم تُقبل',T.lost.length,'lost']];
   const showWeeks=weeks.filter(w=>w[1]).length>0,showStages=fin&&stages.some(x=>x[1]);
@@ -2262,14 +2321,17 @@ function homeView(){
       ${linkRow('target','الفرص',T.openRadar.length+' منافسة متاحة','opps',0)}
 </div></section>
     ${P.proposals?`<section class="charts one"><div class="chart"><h4>خطة 2027</h4>${barsT([['عروض مقدَّمة',T.sent.length,P.proposals],['عقود سنوية مقبولة',an,P.annualMin||2]])}</div></section>`:''}`}
+  const people=fin?[...new Set(T.prep.concat(T.wait).flatMap(p=>[ownerTxt(p),p.submitter]).concat(S.users.filter(u=>u.role==='موظف'&&u.status!=='موقوف').map(u=>u.name)).filter(Boolean))]:[];
+  const staffSec=people.length?`<section class="panel s12" style="margin-top:16px"><h3>${ic('users')}الموظفون<small>${people.length}</small></h3><div class="hlist">${people.map(w=>{const mine=T.prep.filter(p=>ownerTxt(p)===w||p.submitter===w),rev=mine.filter(canReview).length,rdy=mine.filter(p=>p.prep==='جاهز للتقديم').length,ret=mine.filter(p=>p.prep==='أُعيد للموظف').length,sent=T.wait.filter(p=>ownerTxt(p)===w||sentBy(p)===w).length,prep=mine.length-rev-rdy-ret;
+    return `<button class="hl-row ${F==='who:'+w?'on':''}" data-act="homef" data-v="who:${esc(w)}">${rev?blinkDot('للمراجعة'):'<span class="dot0"></span>'}<span class="hl-b"><b>${esc(w)}</b><span>${[prep?prep+' قيد الإعداد':'',ret?ret+' أُعيدت':'',rev?rev+' للمراجعة':'',rdy?rdy+' جاهزة للتقديم':'',sent?sent+' قُدّمت':''].filter(Boolean).join(' · ')||'لا فرص'}</span></span><span class="chev">${ic('left')}</span></button>`}).join('')}</div></section>`:'';
   return `<section class="hero cock"><div class="hero-main"><div class="eyebrow">${esc(todayEn())}</div><h1>${hr<12?'صباح الخير':'مساء الخير'}${nm?'، '+esc(nm):''}</h1></div></section>
   <section class="${tiles.length===3?'three':'quad'}">${tiles.join('')}</section>
   ${charts}
   <div style="height:16px"></div>
   ${items.length?`<div class="chips">${segs.map(([k,t,c])=>`<button class="chip ${F===k?'on':''}" data-act="homef" data-v="${k}">${t} <b>${c}</b></button>`).join('')}</div>`:''}
   ${fLabel?`<div class="fchip">${esc(fLabel)}<button class="btn xs ghost" data-act="homef" data-v="${urgent.length?'urgent':'all'}" aria-label="مسح الفلتر">${ic('x')}</button></div>`:''}
-  <div id="hlist">${list.length?`<div class="hlist">${list.slice(0,40).map(homeRow).join('')}</div>`:empty('tick',F==='urgent'?'لا شيء عاجل':'لا عناصر','')}</div>
-  ${links}`;
+  <div id="hlist">${list.length?`<div class="hlist">${list.slice(0,40).map(homeRow).join('')}</div>`:empty('tick',F==='urgent'?'لا شيء عاجل':F==='review'?'لا عروض للمراجعة':F==='act'?'لا شيء مطلوب منك':'لا عناصر','')}</div>
+  ${staffSec}${links}`;
 }
 VIEWS.pmo=function(){return homeView()};
 VIEWS.plan=function(){
@@ -3049,8 +3111,15 @@ document.addEventListener('click',async e=>{
     case 'stage-next':{if(!FIN())break;const p=S.pipeline.find(x=>x.id===id);if(p&&nextStage(p))saleStage(p.title,nextStage(p));break}
     case 'stage-set':{if(!FIN())break;const p=S.pipeline.find(x=>x.id===id);if(!p)break;if(STG_END.includes(el.dataset.v))openSaleEdit(id,el.dataset.v);else saleStage(p.title,el.dataset.v);break}
     case 'sale-edit':openSaleEdit(id);break;
-    case 'staff-sent-open':openStaffSent(id);break;
-    case 'staff-sent':staffSentSave(id);break;
+    case 'prep-open':openPrep(id);break;
+    case 'prep-save':prepSave(id);break;
+    case 'review-open':openReview(id);break;
+    case 'review-save':reviewSave(id,el.dataset.v);break;
+    case 'submit-open':openSubmit(id);break;
+    case 'submit-save':submitSave(id);break;
+    case 'att-open':attOpen(id);break;
+    case 'recall-open':openRecall(id);break;
+    case 'recall-save':recallSave(id);break;
     case 'sale-save':if(FIN())saleEditSave();break;
     case 'assign-open':openAssign(col,id);break;
     case 'assign-save':if(FIN())assignSave();break;
